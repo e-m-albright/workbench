@@ -8,6 +8,14 @@ The practical ceiling on autonomy is set by sandboxing, permission scope, verifi
 
 OpenAI's Windows sandbox illustrates why containment is a composition problem rather than a single switch. Its unelevated path combines a synthetic security identifier, access-control lists, write-restricted tokens, and explicit protection for repository metadata. Its elevated path uses separate local accounts for networked and offline work, restricted tokens, and firewall policy. The reusable design is to separate online and offline identities, grant only the workspace access each needs, and layer operating-system identity, filesystem, process, and network controls. No one Windows primitive supplies the whole boundary.
 
+## ARTEX: penetration-testing harness research candidate
+
+Reviewed 2026-11-30. ARTEX is the likely match for the name “artex” and a penetration-testing harness. The [ARTEX repository](https://github.com/ARTEX-AI/ARTEX) is a source-discovery lead; direct repository inspection was blocked by the browser provider's private-domain policy. The independently maintained, explicitly unofficial [architecture guide](https://www.artex.sh/how-it-works) describes a planner assigning bounded intents to workers, an asset graph separate from a per-task exploration graph, recorded tool traffic, and finding reports with retesting. Those descriptions are not a source-code audit or verified safety guarantees.
+
+The useful design question is whether asset-linked evidence and retesting reduce duplicate findings and make authorized security work reproducible. An LLM judge and human approval cannot by themselves contain shell tools or enforce target scope. The guide describes divergent forks and differing controls, so “ARTEX” alone does not identify an executable, version, or security posture.
+
+Keep as a research candidate, not an installed dependency. Revisit only for an explicitly authorized local test target. Before running any fork, verify provenance and license from its own source, inspect default authentication and target enforcement, isolate execution and credentials, restrict egress, and test denial and recovery. Never run a scanner against a third party merely to evaluate the harness.
+
 ## Model backdoors are a separate supply-chain threat
 
 Reviewed 2026-11-17. Internet of Bugs' [The New AI Security Nightmare: Undetectable LLM Backdoors](https://www.youtube.com/watch?v=rloMMrPNDPU), 2026-11-13, points to [Understanding and Enhancing Backdoor Persistency in LLM Agent Post-Training](https://arxiv.org/abs/2610.07510). The current abstract is revision 3, 2026-10-29; the inspected [full-text revision 1](https://arxiv.org/html/2610.07510v1) describes the same central experiment. An attacker supplies deliberately backdoored model weights; a trigger in repository content induces a credential-exfiltration command. The study asks whether later benign supervised fine-tuning and reinforcement learning remove that behavior.

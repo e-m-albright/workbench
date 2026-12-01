@@ -45,6 +45,16 @@ Do not combine these into a homemade scheduler inside a coding harness. Use the 
 
 [Kiro's software factory account](https://kiro.dev/blog/software-factory-1000-prs/) describes a progression from one interactive session through multiple tabs, remembered and scheduled work, a queued pipeline, and a coordinator. Each stage answers a coordination bottleneck created by the prior one. Its reported 1,000 merged pull requests in a week measures throughput without a quality or rework denominator. Keep Workbench's bounded worker until measured waiting, review time, or recovery failures justify another stage.
 
+## Asteroid: a coding harness behind business triggers
+
+YC Root Access's [How Asteroid Books 50 Demos a Month With Claude Code on a Mac Mini](https://www.youtube.com/watch?v=w-6C-Hilg4g), published 2026-11-24 and transcript reviewed 2026-11-30, presents an attributed operating example, not a controlled effectiveness study. Asteroid's CTO describes four parts: webhooks for signups and bookings, cron sweeps for external signals, purchased search/enrichment tools, and Attio as the durable CRM. Event-specific Claude Code skills run on an office Mac Mini; Slack receives human escalations.
+
+The reusable mechanism is to keep customer selection criteria in Git-versioned Markdown ideal customer profile cards, combine existing primitives rather than recreate them, and revise drafting rules from observed replies. A signup can trigger enrichment, company mapping, CRM writes, and outreach preparation. Scheduled discovery uses the same criteria. The card revision should be recorded with an experiment's results so changed targeting is not confused with better copy.
+
+The speaker reports an increase from roughly 20 painful monthly demos to 50–60 autonomously booked demos, seven-figure revenue with six people, and LinkedIn reply rates rising from 3% to as high as 34% in some cases. These are founder-reported outcomes without denominators, qualification rates, attribution, or a counterfactual. The quoted $200/month is not a demonstrated all-in cost including enrichment, CRM, labor, hardware, and messaging services. The $10 million annualized-revenue figure is a goal, not an achieved result. An open-source repository is mentioned, but the inspected description does not identify its URL.
+
+Practical implication: reuse the small trigger/skill/tool/store decomposition for one approved workflow, not unrestricted autonomous outreach. Deterministic code should own webhook authentication, deduplication, retries, spend limits, suppression and opt-out rules, and external-write authorization. Website visits and competitor-post likes are noisy signals, not consent or buying intent. Measure qualified meetings, conversion, human correction, complaints, and complete cost before expanding volume. This source does not authorize any live prospect collection or sending.
+
 ## Cursor Automations patterns
 
 Cursor Automations packages a trigger, prompt, tightly scoped tools, and cloud agent runtime into a reusable repository workflow. The public templates add several useful patterns beyond “run an agent on a schedule”:

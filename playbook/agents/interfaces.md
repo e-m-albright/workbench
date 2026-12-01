@@ -87,7 +87,21 @@ Start with one real comparison or approval task that is awkward in chat. Build i
 
 Measure correct completion, human corrections, accessibility, latency, total cost, and maintenance against the existing interface. Verify keyboard and screen-reader behavior rather than inferring accessibility from primitives. Keep component descriptions and page-declared actions untrusted; client-side action filters cannot substitute for server authorization. Server-side binding can reduce model exposure, but the rendered screen and tool responses must also respect access controls.
 
-The supplied [MarkTechPost article, Vercel Releases UI SDK: 50+ UI Behaviors for AI Coding Agents](https://www.marktechpost.com/2026/11/13/vercel-ui-sdk-agent-ui-behaviors/?amp=1), 2026-11-13, reports a runtime agent bridge and a vendor benchmark with 69% fewer tool calls and 61% lower task time. It discloses one task, three runs, a different baseline component library, and an unspecified Sonnet version. The primary site also advertises speed and cost gains, but neither establishes a general performance improvement. Bridge authorization and benchmark details need direct inspection before a trial.
+The supplied [MarkTechPost article, Vercel Releases UI SDK: 50+ UI Behaviors for AI Coding Agents](https://www.marktechpost.com/2026/11/13/vercel-ui-sdk-agent-ui-behaviors/?amp=1), 2026-11-13, reports a runtime agent bridge and a vendor benchmark with 69% fewer tool calls and 61% lower task time. It discloses one task, three runs, a different baseline component library, and an unspecified Sonnet version. The primary site also advertises speed and cost gains, but neither establishes a general performance improvement. Benchmark details still need direct inspection before a trial.
+
+### UI SDK bridge: checked permissions and server placement
+
+Reviewed 2026-11-30. [shadcn's site](https://shadcn.com/) identifies UI SDK as a library of behaviors for agents, distinct from shadcn/ui and Vercel AI SDK. The primary [server integration guide](https://ui-sdk.dev/docs/agents/connect-an-agent/run-on-your-server) documents browser-side `snapshot`, `act`, and `query` calls while the model and its keys remain on the server. The bridge operates registered component APIs rather than reconstructing pointer and keyboard events.
+
+The [permissions guide](https://ui-sdk.dev/docs/agents/connect-an-agent/permissions) makes several trial requirements concrete:
+
+- Without an `allow` callback, supported actions are accepted, except controls marked as needing a person. An unconditional `true` callback can approve those marked controls too; inspect `step.confirm` explicitly.
+- Action refusal stops later steps but does not undo earlier changes. Treat a multi-step edit as partial progress, not an atomic transaction.
+- Hidden and secret attributes limit bridge observations, not every possible browser or server access path. Keep privileged validation and authorization on the server.
+- Component actions call value APIs directly. Keyboard and pointer handlers are not reliable validation boundaries; use change callbacks and the owning domain command.
+- Cancellation must reach both the model turn and pending bridge actions. Test stopping during approval, stale component refs, refused values, and recovery from partial edits.
+
+For example, an agent may populate a review form through `act`, but a purchase or record update must still pass the server's authorization and approved-value checks. This sharpens the existing watch criteria; it does not justify replacing the current component library.
 
 ### OpenUI: compare representation separately from the gateway
 
