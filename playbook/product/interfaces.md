@@ -25,6 +25,12 @@ focus restoration, mobile interaction, server rendering/hydration, and visual
 tokens before adding another dependency. Exact licenses, release histories, and
 security advisories remain adoption-review work; no packages were installed.
 
+### Task-specific browser guidance
+
+[Chrome Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance-src), inspected November 27, 2026, supplies task-oriented browser-platform guides, local lexical/embedding search, compatibility context and gates for volatile or experimental APIs. It addresses a different problem from a component library: helping an agent choose a current native browser primitive instead of recreating it with custom JavaScript. It can complement existing documentation lookup; the source repository and installable distribution are separate review surfaces.
+
+**EVALUATE on a few held-out frontend tasks, not through a global installation.** Compare accessibility, supported browsers, extra code and correction time with the current lookup path. Pin the actual distribution, inspect its online telemetry/opt-out, retrieve only relevant guides and keep experimental-feature adoption explicit. The project's guided-versus-unguided results are vendor-run, not measured local uplift.
+
 ### Geographic maps and choropleths
 
 Reviewed 2026-10-15. **[Svelte MapLibre GL](https://svelte-maplibre-gl.mierune.dev/)**
@@ -66,6 +72,12 @@ Evaluation protocol: seed one real violation and one valid example per promised 
 - **[TesterArmy e2e](https://tester.army/e2e.md)** — **TRIAL on one unstable user journey; do not replace Playwright.** This young Apache-2.0 TypeScript runner combines deterministic locators and assertions with model-driven `act`, `assert`, `waitFor`, and `extract` steps across web, iOS, and Android. Its sharpest mechanism is verified action caching: after a later check proves an agent action worked, continuous integration can replay the recorded controls without another model call and hand back to the agent only when the interface changed. Reports include cache outcomes, screenshots, traces, logs, and machine-readable results. Exploratory bug bashes require a deterministic failing reproduction before a finding counts.
 
   The boundary is sounder than agent-only browser testing because exact assertions remain code, but it is not deterministic end to end: semantic assertions still call a model, a replay can preserve a bad action if the later check is weak, and cache files execute with test authority. The project explicitly does not sandbox test code, tools, reporters, or app commands. Shared caches require code review, and untrusted pull requests need an external sandbox without secrets or write tokens. Trial against the existing Playwright path on one copy-sensitive or multi-step flow and compare authoring time, flake rate, model cost, cache handoffs, failure diagnosis, and defects caught. Keep stable and consequential assertions deterministic.
+
+### Agent-readable visual changesets
+
+[UI Verify's public launch article](https://uiverify.ai/blog/introducing-ui-verify) and [Chromatic's agent beta](https://www.chromatic.com/blog/chromatic-for-agents-beta/), inspected November 27, 2026, expose before/after visual evidence and test findings to coding agents. Chromatic announced its beta on November 5; UI Verify's exact launch date was not established from the inspected article. The useful addition to screenshot tests is a changeset spanning affected pages, themes and viewports, plus CLI/API access or pinned review feedback that an agent can act on before human review.
+
+**EVALUATE against existing Playwright baselines using synthetic fixtures.** Compare defects caught, affected-state coverage, noise, reviewer effort and total cost before adding a hosted service. Screenshots can contain private application data; cloud rendering requires explicit source and data approval. Keep accepting baselines, denying changes and quarantining tests separate from read-only evidence access. An agent must not certify its own repair by replacing the expected image or ignoring the failure. Neither product's demo establishes complete state coverage or guaranteed regression detection.
 
 ### Regeneratable components
 

@@ -23,6 +23,12 @@ For a trial, use the [desktop or CLI installation](https://hermes-agent.nousrese
 
 A useful trial is a public-source editor: give Hermes a fixed source set, ask what changed relative to the previous report, require primary citations, and request a short rationale for the stories it cut. Compare the draft with an interactive agent on identical inputs before scheduling discovery or giving it new tools. This is an evaluation design, not a reversal of the [runtime adoption decision](../../docs/decisions/tombstones.md).
 
+## Nod: a familiar runtime does not settle assistant authority
+
+The [Nod repository](https://github.com/n8n-io/nod), inspected November 27, 2026, describes n8n's separate Apache-2.0 research-preview personal assistant, not its workflow editor. It combines Pi, agent-browser, Node, containers, PostgreSQL, a credential vault, source-linked editable memory and server-side action checks. This is an architecture reference for productizing existing agent components rather than inventing another coding loop.
+
+**WATCH the architecture; no personal-account trial is approved.** The inspected README says task data reaches the selected model, connection services are hosted by n8n by default and usage sharing starts enabled for new users. Its safety check uses model judgment, and its own tests show model-dependent unsafe-action results. Local hosting does not establish private inference or deterministic authorization. Inspect credential separation, memory provenance and correction, exact write approval, revocation and uncertain-outcome recovery before any isolated synthetic trial. Vendor demonstrations and benchmarks do not justify replacing existing personal workflows or granting broad connectors.
+
 ## Role-based onboarding and teach-by-demonstration
 
 Grok Bot packages a persistent cloud agent as named roles such as researcher, recruiter, or market analyst. The user can describe an outcome, choose a suggested role, or demonstrate a task in the agent's browser. The product converts a successful demonstration into a draft skill and can run that skill later as a routine. Desktop and mobile clients preserve access to the same background agent.

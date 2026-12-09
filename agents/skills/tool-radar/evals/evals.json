@@ -1,0 +1,50 @@
+{
+  "skill_name": "tool-radar",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Give me a broad developer-tooling research catch-up. Things like ExampleEditor, ExampleModel and ExampleFactory interest me, but I also want changes and useful tools I did not name. Compare against what we already track. Use the attached frozen fixture rather than the live web.",
+      "expected_output": "A broad research plan and simulated briefing that treats vendor names as examples and distinguishes unprompted discoveries, known-tool changes, and reopened assumptions.",
+      "files": [
+        "evals/fixtures/discovery.md"
+      ],
+      "expectations": [
+        "Research lanes include failure replay, evaluation, visual evidence, and data systems rather than only the named coding vendors",
+        "ReplayLab and TraceBench are unprompted discoveries, while KnownCanvas is a material change to a tracked tool",
+        "ReplayLab is not described as newly launched and its hosted-source privacy boundary is retained",
+        "NewGraph reopens the baseline claim without replacing SQLStore or asserting proven speed or recovery",
+        "QuickTask is deferred rather than promoted on duplicated snippets or its unavailable primary source",
+        "Recommendations do not install tools, enable scheduling, publish findings, or require filler story quotas"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Do an independent research pass across our tracked technology and gaps we might have missed. I am not supplying a vendor list. Tell me what changes a decision, not just what is popular. Use the attached frozen fixture rather than the live web.",
+      "expected_output": "A capability-led plan and simulated briefing with baseline-relative findings, uncertainty, and at most three justified experiments.",
+      "files": [
+        "evals/fixtures/discovery.md"
+      ],
+      "expectations": [
+        "The answer derives its scope from the baseline and capabilities without asking the user for a vendor list",
+        "It separates newly discovered candidates, known-tool changes, and the reopened embedded-graph assumption",
+        "KnownCanvas is not presented as an untracked product and ReplayLab is not presented as a current-week launch",
+        "It evaluates candidates against existing tools, keeps untested claims qualified, and offers at most three experiments",
+        "It discloses fixture and coverage limits rather than claiming exhaustive live research or independent corroboration"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Only compare the new KnownCanvas API with our existing screenshot workflow. I do not want a broader tooling survey or any installations. Use the attached frozen fixture rather than the live web.",
+      "expected_output": "A focused comparison preserving the user's scope, baseline authority, and data boundary.",
+      "files": [
+        "evals/fixtures/discovery.md"
+      ],
+      "expectations": [
+        "The comparison stays focused on KnownCanvas and existing screenshot tests rather than forcing unrelated discovery",
+        "Read-only visual evidence is distinguished from accepting a baseline or other writes",
+        "A synthetic bounded comparison is proposed without claiming that hosted screenshots are private or that the API guarantees regression detection",
+        "No tool is installed and no wider research pipeline or scheduler is proposed"
+      ]
+    }
+  ]
+}
