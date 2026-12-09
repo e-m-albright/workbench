@@ -2,6 +2,27 @@
 
 Compare persistent personal agents, recurring work, memory, and human supervision across assistant products.
 
+## Choosing a product for recurring work
+
+As of 2026-12-08, these products solve different parts of delegation. A persistent assistant remembers the assignment and can bring the result back without another prompt. A cloud research computer can deliver the same artifact on demand. Neither is necessarily a better editor than an interactive model. Test the output separately from the convenience of delivery.
+
+| Job | Representative products | What earns the extra access or cost? |
+| --- | --- | --- |
+| Own a standing assignment and ask for decisions | [OpenAI dots](https://openai.com/business/dots/), [Claude Duet](https://claude.com/product/claude-duet), Grok Bot, Meta Muse | It notices a meaningful change without repeated prompting and makes corrections stick. For a fixed report, compare with a simple [scheduled task](https://claude.com/docs/cowork/scheduled-tasks). |
+| Research one question and return an artifact | [Perplexity Computer](https://www.perplexity.ai/products/computer), [Manus](https://manus.im/), [Genspark](https://www.genspark.ai/) | Better evidence or less review time, without requiring inbox access or permanent memory. |
+| Delegate through a familiar channel or business workflow | Town, Poke, Lindy | Email, messaging or an existing workflow removes more coordination than the connector introduces. |
+| Operate the assistant independently of the inference vendor | OpenClaw, Hermes Agent | Control of the working files, tool permissions and model choice justifies owning or renting the runtime. |
+
+**Privacy is not a single switch.** [Duet](https://claude.com/resources/articles/claude-duet-safety-privacy-and-security) separates credentials from the model, but connected Claude apps carry over and disconnecting one does not erase learned information. [Dots](https://openai.com/security-and-privacy/dots-privacy/) distinguishes background research from information brought into eligible conversations; the latter can be used for training depending on settings. [Muse](https://www.meta.com/help/superintelligence/2225571704857152/) describes an initially enabled improvement setting for secure-VM interactions. Check access scope, retention, training, and deletion separately. Keep the assignment, examples of good and bad decisions, citations, and deliverables outside vendor memory so another assistant can take over.
+
+### Hermes: model account and host are separate choices
+
+Hermes documents a [ChatGPT subscription sign-in through its OpenAI Codex provider](https://hermes-agent.nousresearch.com/compare/codex). This uses eligible account access, not a general OpenAI API credit. Its [native Gemini integration](https://hermes-agent.nousresearch.com/docs/guides/google-gemini) accepts a **personal Google AI Ultra** subscription, not Google AI Pro. The third-party app allowance is separate from Antigravity; Google Search grounding and server-side Deep Research are not included through plan sign-in. Hermes says this route uses Gemini API **Unpaid Services** terms, including logging for model improvement and human review. A billing-enabled API project is a different route with different terms. A local Hermes install does not make cloud inference private.
+
+For a trial, use the [desktop or CLI installation](https://hermes-agent.nousresearch.com/docs/getting-started/quickstart) in an isolated account or VM with public inputs and a disposable working directory. For unattended delivery, a small virtual private server removes laptop uptime from the equation but leaves patching, backups and credentials with the operator. [Hermes Cloud](https://hermesagent.com/cloud) offers managed hosting; verify whether a desired subscription login works there before paying. Hosting, model quota, and search tools are separate capabilities.
+
+A useful trial is a public-source editor: give Hermes a fixed source set, ask what changed relative to the previous report, require primary citations, and request a short rationale for the stories it cut. Compare the draft with an interactive agent on identical inputs before scheduling discovery or giving it new tools. This is an evaluation design, not a reversal of the [runtime adoption decision](../../docs/decisions/tombstones.md).
+
 ## Role-based onboarding and teach-by-demonstration
 
 Grok Bot packages a persistent cloud agent as named roles such as researcher, recruiter, or market analyst. The user can describe an outcome, choose a suggested role, or demonstrate a task in the agent's browser. The product converts a successful demonstration into a draft skill and can run that skill later as a routine. Desktop and mobile clients preserve access to the same background agent.
