@@ -11,7 +11,9 @@ from workbench.core import AGENTS
 
 def test_runtime_pins_fixed_upstream_forge():
     manifest = json.loads((AGENTS / "shared/sandbox/package.json").read_text())
-    assert manifest["overrides"]["@anthropic-ai/sandbox-runtime"]["node-forge"] == "1.4.3"
+    assert manifest["overrides"]["@anthropic-ai/sandbox-runtime"]["node-forge"] == "1.4.4"
+    lock = json.loads((AGENTS / "shared/sandbox/package-lock.json").read_text())
+    assert lock["packages"]["node_modules/node-forge"]["version"] == "1.4.4"
 
 
 def test_audit_uses_a_fresh_install_both_probes_and_unfiltered_npm_audit(monkeypatch):
