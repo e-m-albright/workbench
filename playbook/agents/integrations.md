@@ -161,14 +161,17 @@ for signed library-file links. Inspect artifact access as well as query access.
 
 ## Internal software and workflow platforms
 
-Reviewed 2026-10-14. These products bundle an execution service with a building
+Comparison baseline 2026-10-14; Retool, Hercules, and Lovable primary pages
+checked 2026-12-09. These products bundle an execution service with a building
 and operations interface. They are not interchangeable with a durable-execution
 library, nor does an attractive workflow editor establish transaction safety.
 
 | Candidate | Documented useful surface | Posture and next action |
 | --- | --- | --- |
 | [Windmill](https://www.windmill.dev/) | Code-first scripts, workflows, approvals, schedules, data pipelines, and internal apps; cloud or self-hosting, CLI/Git collaboration, and React/Svelte app frontends. | **WATCH; first comparison for code-owned internal automation.** Trial when schedules and scripts need shared operations, approvals, and an operator UI. Compare with the existing service plus cron or [DBOS](../systems/services.md#durable-execution--workflows), including worker and edition costs. The vendor's speed claims were not benchmarked. |
-| [Retool](https://docs.retool.com/) | Internal apps, AI-assisted and classic builders, agents, workflows, data sources, permissions, source control, and hosted/self-hosted deployment. The docs list self-hosted stable releases dated 2026-10-08. | **WATCH; interface-led alternative.** Compare with Windmill when building and maintaining operator screens is the repeated burden. Verify edition-specific permissions, source-control support, deployment rights, end-user costs, and portability before adopting. |
+| [Retool](https://retool.com/) | Internal apps, agents, workflows, governed connections, and hosted/self-hosted deployment. The current homepage also documents MCP/CLI construction with external coding agents and import of React apps built elsewhere. | **WATCH; interface-led alternative.** Compare with Windmill and [WorkOS Atlas](../systems/authorization.md#workos-from-sign-in-apis-toward-governed-agent-access) when operator screens or governed app hosting are the burden. Verify edition-specific controls, source permissions, end-user costs, and portability. |
+| [Hercules](https://hercules.app/) | Natural-language business-app construction with bundled auth, backend, storage, hosting, payments, and integrations. | **WATCH, not an adoption recommendation.** Compare complete lifecycle costs, code/data export, source permissions, and maintenance rather than vendor customer-count or savings claims. |
+| [Lovable](https://lovable.dev/) | Hosted agent-assisted application creation; see the [design-tool comparison](../product/design-tools.md). | **WATCH for a concrete prototype.** Generating an app does not establish production readiness, safe data access, or independence from its runtime. |
 | [Amazon Quick Flows](https://aws.amazon.com/quick/flows/) | Natural-language workflow creation and sharing within Amazon Quick, connected data/actions, browser interactions, and conversational refinement. | **WATCH IF QUICK IS ALREADY RELEVANT.** Evaluate one low-risk employee workflow in an authorized tenant. Confirm region, connectors, user licensing, execution identity, action approval, and recovery instead of treating AWS availability as proof of fit. |
 
 AWS's [administration guide](https://docs.aws.amazon.com/quick/latest/userguide/managing-quick-flows.html)
@@ -177,7 +180,7 @@ approval before sharing flows. Approval to share a workflow is not evidence of
 approval for each consequential action it later performs. Browser interactions
 also require a separate check of identity, allowed destinations, and read-back.
 
-For all three, run one synthetic workflow with a human approval, interruption,
+For each candidate, run one synthetic workflow with a human approval, interruption,
 retry, denied source access, and a write whose result initially times out.
 Inspect whether restart duplicates effects, whether approval binds the exact
 arguments, and whether rollback changes code only or also repairs external
