@@ -40,6 +40,7 @@ This table is the readable memory of Pi additions that were implemented or activ
 
 | Capability | Status | Reason | Revisit when |
 |---|---|---|---|
+| Gemini desktop and Antigravity App | Retired 2026-12-12 | The additional clients duplicated browser and terminal access and did not consolidate supervision of existing jobs. Keep the managed Antigravity CLI. | A client replaces a recurring workflow and exposes results, failures and recovery across existing schedulers. |
 | Gemini CLI and Antigravity IDE | Retired; Antigravity CLI re-enabled 2026-10-25 | The owner requested the terminal CLI again; Workbench now manages its native global rules and skills, without restoring the IDE, Gemini CLI, or adding a managed-runtime integration | Revisit the retired surfaces only when a recurring workflow needs them |
 | Batteries-included Pi fork or distribution | Rejected | Upstream Pi plus a small managed extension set now provides durable value; migrating to an Oh My Pi-style bundle would trade away legibility and add overlapping runtimes, memory, browser, subagent, and collaboration machinery | Multiple independently validated needs require coordinated core changes that upstream extensions cannot provide |
 | Cursor agent integration | Retired | The Cursor IDE and its agent control plane did not earn their overlap with Zed, Claude Code, and Codex | Cursor becomes a regular primary coding environment again |

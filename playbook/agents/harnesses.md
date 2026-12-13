@@ -170,7 +170,7 @@ interruptions easier to manage. Concurrency alone does not justify adoption.
 | [Conductor](https://www.conductor.build/docs) | Parallel coding agents and worktrees | Deferred. Reconsider when parallel changes need coordinated review. Check local and cloud execution separately. |
 | [cmux Classic](https://cmux.com/classic) | Terminal and browser panes | [Retired](../../docs/decisions/tombstones.md). Evaluate [NEXT](https://cmux.com/next/docs) separately. [Chief](https://cmux.com/next/docs/home-and-chief) is its conversational coordinator. Support for external coding agents alone cannot establish which provider sees Chief conversations. |
 | **Cursor agents** | Cursor's cloud/background agent surface | Heavy; hides execution. Not our direction. |
-| [Antigravity App](https://antigravity.google/download/) | Desktop agent manager, separate from the IDE and CLI | Evaluate the [automation dashboard](https://antigravity.google/docs/commands/automation/) for recurring reviews. Keep the managed CLI boundary for work that requires isolation. |
+| [Antigravity App](https://antigravity.google/download/) | Desktop agent manager, separate from the IDE and CLI | [Retired after evaluation](../../docs/decisions/tombstones.md). The managed CLI remains available. |
 | **[Isomux](https://isomux.com/)** | Visual agent office for coordinating sessions, state, and handoffs | Useful inspiration for one operator doorway, glanceable working/ready/blocked state, and concise evidence handoffs. Patterns mined; do not adopt another permanent orchestration layer unless measured friction creates a concrete need. |
 
 ---

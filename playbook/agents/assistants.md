@@ -21,7 +21,7 @@ Choose the execution surface by the work it owns.
 
 | Surface | Appropriate job | Decision boundary |
 | --- | --- | --- |
-| [Gemini desktop](https://gemini.google/desktop/) and [Notebooks](https://support.google.com/gemini/answer/16972047?hl=en) | Quick questions and synthesis over selected material | Mini chat is a shortcut. Keep canonical source files portable. |
+| [Gemini desktop](https://gemini.google/desktop/) and [Notebooks](https://support.google.com/gemini/answer/16972047?hl=en) | Quick questions and synthesis over selected material | Desktop retired. No additional notebook client planned. Keep canonical source files portable. |
 | [Gemini tasks](https://support.google.com/gemini/answer/17094710?hl=en) | Recurring brief or monitored topic | Check account eligibility, History and connected app access. Pro and Ultra add email and topic triggers. A filter limits the assignment, not the underlying grant. |
 | [Workspace minis](https://workspace.google.com/blog/product-announcements/introducing-the-gemini-agent-and-minis-in-google-workspace) | Delegated work under organizational identities | Preview starts with team minis. Personal minis refer to an individual Workspace identity. Verify rollout and administrator settings. |
 | [Antigravity automations](https://antigravity.google/docs/commands/automation/) | Recurring project review in a fresh conversation | Inspect the trial run and scoped permissions. [Sidecars](https://antigravity.google/docs/sidecars/) can schedule commands. [Remote Agents](https://antigravity.google/docs/remote-agents/) move execution into a cloud environment. |
