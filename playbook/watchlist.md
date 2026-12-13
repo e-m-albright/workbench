@@ -85,7 +85,7 @@ it does not imply a scheduled monitoring service.
 | Embeddings and LangExtract | A retrieval or extraction benchmark demonstrates value over existing parsing and search | [Retrieval](systems/retrieval.md) |
 | Nix, nix-darwin, Home Manager; NixOS for Linux | Recurring dependency mismatches, exact-version recovery, or several Macs justify stronger reproducibility; a concrete Linux host need justifies NixOS | [Declarative host and development environments](systems/workstations.md#declarative-host-and-development-environments) |
 | Terminal, editor, capture and remote-access candidates | Recurring host friction earns a change in the host repository | [Workstations](systems/workstations.md) |
-| Raycast launcher and AI direction | A specific desktop interaction remains unmet; no additional desktop agent, memory store, or scheduler by default | [Raycast direction](systems/workstations.md#terminal-stack) |
+| Raycast launcher | Test whether local Quicklinks and Script Commands remove repeated navigation. Evaluate cloud features separately. | [Workstation tools](systems/workstations.md#terminal-stack) |
 | Anatomy | One mechanism needs an interactive explanation that outperforms prose or a small diagram; verify the behavioral model and bound generation spend | [Interactive explanation](product/design-tools.md#anatomy-interactive-explanation-not-evidence-of-physical-truth) |
 | Moda and other visual design tools | A concrete artifact needs a comparative design trial | [Design tools](product/design-tools.md) |
 | Chrome Modern Web Guidance | Native browser guidance can remove recurring custom frontend code without losing browser or accessibility coverage | [Task-specific guidance](product/interfaces.md#task-specific-browser-guidance) |

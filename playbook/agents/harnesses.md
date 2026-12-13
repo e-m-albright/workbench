@@ -162,15 +162,15 @@ catalogued at the positioning level and flagged for later deep-profiling.
 
 ### Tier 3 — orchestration / multiplexers / agent inboxes
 
-These manage *fleets* of agents. Explicitly **avoided for now** — they hide the
-agent loop and lean into the concurrency-as-progress framing we're skeptical of.
+Evaluate these tools on whether they make pending decisions, evidence and
+interruptions easier to manage. Concurrency alone does not justify adoption.
 
 | Tool | Positioning | Our take |
 |---|---|---|
-| **Conductor** | Mac app that runs many Claude Code agents in parallel across git worktrees | Too much fleet, too little comprehension for us. Tombstoned. |
-| [cmux](https://cmux.com/) | Browser and terminal panes with attention notifications | Reopened 2026-12-12 for local visibility. Test which features ship in the installed build before replacing Ghostty. |
+| [Conductor](https://www.conductor.build/docs) | Parallel coding agents and worktrees | Deferred. Reconsider when parallel changes need coordinated review. Check local and cloud execution separately. |
+| [cmux Classic](https://cmux.com/classic) | Terminal and browser panes | [Retired](../../docs/decisions/tombstones.md). Evaluate [NEXT](https://cmux.com/next/docs) separately. [Chief](https://cmux.com/next/docs/home-and-chief) is its conversational coordinator. Support for external coding agents alone cannot establish which provider sees Chief conversations. |
 | **Cursor agents** | Cursor's cloud/background agent surface | Heavy; hides execution. Not our direction. |
-| **Antigravity agent inbox** | Manage/triage a queue of autonomous agents | Hides far too much right now. Firmly not going this way. |
+| [Antigravity App](https://antigravity.google/download/) | Desktop agent manager, separate from the IDE and CLI | Evaluate the [automation dashboard](https://antigravity.google/docs/commands/automation/) for recurring reviews. Keep the managed CLI boundary for work that requires isolation. |
 | **[Isomux](https://isomux.com/)** | Visual agent office for coordinating sessions, state, and handoffs | Useful inspiration for one operator doorway, glanceable working/ready/blocked state, and concise evidence handoffs. Patterns mined; do not adopt another permanent orchestration layer unless measured friction creates a concrete need. |
 
 ---

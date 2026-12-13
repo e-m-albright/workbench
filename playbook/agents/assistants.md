@@ -15,6 +15,21 @@ As of 2026-12-08, these products solve different parts of delegation. A persiste
 
 **Privacy is not a single switch.** [Duet](https://claude.com/resources/articles/claude-duet-safety-privacy-and-security) separates credentials from the model, but connected Claude apps carry over and disconnecting one does not erase learned information. [Dots](https://openai.com/security-and-privacy/dots-privacy/) distinguishes background research from information brought into eligible conversations; the latter can be used for training depending on settings. [Muse](https://www.meta.com/help/superintelligence/2225571704857152/) describes an initially enabled improvement setting for secure-VM interactions. Check access scope, retention, training, and deletion separately. Keep the assignment, examples of good and bad decisions, citations, and deliverables outside vendor memory so another assistant can take over.
 
+### Google recurring work (2026-12-12)
+
+Choose the execution surface by the work it owns.
+
+| Surface | Appropriate job | Decision boundary |
+| --- | --- | --- |
+| [Gemini desktop](https://gemini.google/desktop/) and [Notebooks](https://support.google.com/gemini/answer/16972047?hl=en) | Quick questions and synthesis over selected material | Mini chat is a shortcut. Keep canonical source files portable. |
+| [Gemini tasks](https://support.google.com/gemini/answer/17094710?hl=en) | Recurring brief or monitored topic | Check account eligibility, History and connected app access. Pro and Ultra add email and topic triggers. A filter limits the assignment, not the underlying grant. |
+| [Workspace minis](https://workspace.google.com/blog/product-announcements/introducing-the-gemini-agent-and-minis-in-google-workspace) | Delegated work under organizational identities | Preview starts with team minis. Personal minis refer to an individual Workspace identity. Verify rollout and administrator settings. |
+| [Antigravity automations](https://antigravity.google/docs/commands/automation/) | Recurring project review in a fresh conversation | Inspect the trial run and scoped permissions. [Sidecars](https://antigravity.google/docs/sidecars/) can schedule commands. [Remote Agents](https://antigravity.google/docs/remote-agents/) move execution into a cloud environment. |
+
+For a private reading brief, compare the assistant with a saved search over the same time window. Check a few known messages, duplicate coverage, links back to originals and time saved. Review [connected services](https://support.google.com/gemini/answer/15229592?hl=en) and [retention terms](https://support.google.com/gemini/answer/13594961?hl=en) first. Keep external material read-only and require an explicit decision before moving it into another system.
+
+For recurring public research, keep inputs, evaluation criteria and output contracts portable. Compare a short assignment against the current instructions with identical evidence. Test open discovery separately. Score missed developments, supported claims, independent corroboration and useful surprises. A valid citation identifier proves that the source exists in the input, not that it supports the claim. [Gemini structured output](https://ai.google.dev/gemini-api/docs/structured-output) and [Deep Research](https://ai.google.dev/gemini-api/docs/deep-research) have different interfaces. Verify [model routing](https://ai.google.dev/gemini-api/docs/deprecations) before comparing providers.
+
 ### Hermes: model account and host are separate choices
 
 Hermes documents a [ChatGPT subscription sign-in through its OpenAI Codex provider](https://hermes-agent.nousresearch.com/compare/codex). This uses eligible account access, not a general OpenAI API credit. Its [native Gemini integration](https://hermes-agent.nousresearch.com/docs/guides/google-gemini) accepts a **personal Google AI Ultra** subscription, not Google AI Pro. The third-party app allowance is separate from Antigravity; Google Search grounding and server-side Deep Research are not included through plan sign-in. Hermes says this route uses Gemini API **Unpaid Services** terms, including logging for model improvement and human review. A billing-enabled API project is a different route with different terms. A local Hermes install does not make cloud inference private.
