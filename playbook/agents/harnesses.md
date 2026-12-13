@@ -168,7 +168,7 @@ agent loop and lean into the concurrency-as-progress framing we're skeptical of.
 | Tool | Positioning | Our take |
 |---|---|---|
 | **Conductor** | Mac app that runs many Claude Code agents in parallel across git worktrees | Too much fleet, too little comprehension for us. Tombstoned. |
-| **cmux** | Terminal workspace/multiplexer for agent sessions | Didn't beat Ghostty + Zellij session control. Tombstoned. |
+| [cmux](https://cmux.com/) | Browser and terminal panes with attention notifications | Reopened 2026-12-12 for local visibility. Test which features ship in the installed build before replacing Ghostty. |
 | **Cursor agents** | Cursor's cloud/background agent surface | Heavy; hides execution. Not our direction. |
 | **Antigravity agent inbox** | Manage/triage a queue of autonomous agents | Hides far too much right now. Firmly not going this way. |
 | **[Isomux](https://isomux.com/)** | Visual agent office for coordinating sessions, state, and handoffs | Useful inspiration for one operator doorway, glanceable working/ready/blocked state, and concise evidence handoffs. Patterns mined; do not adopt another permanent orchestration layer unless measured friction creates a concrete need. |
