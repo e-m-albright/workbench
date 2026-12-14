@@ -30,6 +30,23 @@ For a private reading brief, compare the assistant with a saved search over the 
 
 For recurring public research, keep inputs, evaluation criteria and output contracts portable. Compare a short assignment against the current instructions with identical evidence. Test open discovery separately. Score missed developments, supported claims, independent corroboration and useful surprises. A valid citation identifier proves that the source exists in the input, not that it supports the claim. [Gemini structured output](https://ai.google.dev/gemini-api/docs/structured-output) and [Deep Research](https://ai.google.dev/gemini-api/docs/deep-research) have different interfaces. Verify [model routing](https://ai.google.dev/gemini-api/docs/deprecations) before comparing providers.
 
+### Mobile access to local tools (2026-12-14)
+
+[Gemini for Mac](https://support.google.com/gemini/answer/17208717?hl=en)
+can edit connected folders. Phone control requires a running Mac app,
+the same account and either shared Wi-Fi or linked Bluetooth.
+[Custom connected apps](https://support.google.com/gemini/answer/17209137?hl=en)
+are configured on the web and available in web and mobile clients on eligible
+personal accounts with History enabled. Their MCP endpoint must be
+[reachable from Google](https://developers.google.com/connected-apps/gpc/troubleshooting).
+
+[Tailscale Serve](https://tailscale.com/kb/1312/serve) restricts a service to
+the private network. [Funnel](https://tailscale.com/kb/1223/funnel) makes it
+publicly reachable. A virtual server is optional and adds another trust
+boundary. For a cloud assistant, expose only a narrowly scoped, authenticated
+interface. Keep credentials, raw records and the authority to commit changes
+local. Treat incoming suggestions as untrusted data pending review.
+
 ### Hermes: model account and host are separate choices
 
 Hermes documents a [ChatGPT subscription sign-in through its OpenAI Codex provider](https://hermes-agent.nousresearch.com/compare/codex). This uses eligible account access, not a general OpenAI API credit. Its [native Gemini integration](https://hermes-agent.nousresearch.com/docs/guides/google-gemini) accepts a **personal Google AI Ultra** subscription, not Google AI Pro. The third-party app allowance is separate from Antigravity; Google Search grounding and server-side Deep Research are not included through plan sign-in. Hermes says this route uses Gemini API **Unpaid Services** terms, including logging for model improvement and human review. A billing-enabled API project is a different route with different terms. A local Hermes install does not make cloud inference private.

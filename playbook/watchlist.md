@@ -9,9 +9,10 @@ it does not imply a scheduled monitoring service.
 
 | Question or candidates | Revisit when | Evidence and comparison |
 | --- | --- | --- |
-| Gemini web schedules | Compare a single read-only brief with a saved search. Revisit desktop clients only if they can replace existing tools and show failures across providers. | [Google recurring work](agents/assistants.md#google-recurring-work-2026-12-12), [desktop decisions](../docs/decisions/tombstones.md) |
+| Herdr | Revisit first for mobile coding when a phone needs to resume sessions on more than one approved host. Test the demo, approval controls and revocation before granting SSH access. | [Session boundaries](agents/remote-execution.md), [mobile demo](https://herdr.dev/mobile/) |
+| Gemini web schedules and custom apps | Compare one read-only brief with a saved search. Revisit desktop handoff when it supports remote use beyond a nearby device. | [Google recurring work](agents/assistants.md#google-recurring-work-2026-12-12), [desktop decisions](../docs/decisions/tombstones.md) |
 | Exa Search | A baseline misses important public sources. Compare the same questions, time window and reading budget before adding a provider. | [Public search evaluation](agents/browser.md#tier-0--search-and-direct-reading) |
-| Mobile agent review with Herdr or cmux NEXT | One phone client can review changes, approve work and reconnect across local agents. Verify cost, inference routing and revocation before replacing an existing client. | [Agent workspaces](agents/harnesses.md), [remote access](agents/remote-execution.md) |
+| cmux NEXT | A shipping phone client supports review and approvals across local agents. Verify cost, inference routing and revocation before replacing an existing client. | [Agent workspaces](agents/harnesses.md), [remote access](agents/remote-execution.md) |
 | Docker Agent | Repeated agent setup or distribution work merits comparison with an application-owned framework | [Declarative packaging](agents/frameworks.md#declarative-agent-packaging) |
 | gVisor | A Linux execution service needs disposable agent sandboxes or measured density gains; test compatibility, containment, egress, and host resource limits against containers and microVMs | [Application-kernel isolation](agents/security.md#gvisor-linux-application-kernel-isolation) |
 | Strands Box and Dogwood | A concrete execution path needs non-bypassable operation-level policy; verify preview compatibility and policy completeness | [Semantic policy](agents/security.md#strands-box-containment-with-semantic-policy) |
