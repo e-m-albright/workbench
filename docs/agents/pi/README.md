@@ -201,7 +201,7 @@ remain denied inside every admitted directory. The
 risks, and dated verification evidence. The
 [managed-surfaces reference](../../configuration.md) owns deployment paths.
 
-Editor and Paseo callbacks may execute tools with their own host permissions.
+Editor and daemon callbacks may execute tools with their own host permissions.
 The terminal boundary does not contain those callbacks or desktop agents.
 Prepare the runtime, sync, reload the shell, and start a fresh process after
 configuration changes; existing processes retain launch-time permissions.

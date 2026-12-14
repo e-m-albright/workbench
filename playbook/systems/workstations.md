@@ -38,12 +38,12 @@ migration. Evaluate NixOS separately for a real Linux server or VM need.
 - **[Warp](https://www.warp.dev/)** -- **WATCH, not adopting (reviewed 2026-10-23).** Warp now markets three products: Terminal, Agent CLI, and Factories. Agent CLI is Warp's coding agent available in other terminals, not a requirement to use Warp Terminal. Factories is its separately offered infrastructure for coordinating cloud coding agents, with repository configuration, integrations, evaluations, and bring-your-own harness/model options; the homepage currently requests early access. This is a shift beyond an AI terminal toward software-development orchestration, not evidence that agent fleets are needed here. Keep Ghostty and the supported coding harnesses. Revisit Agent CLI only for a demonstrated capability gap; revisit Factories only for a concrete unattended engineering workflow with measurable gains over existing CI and bounded delegation. Sources: [product positioning](https://www.warp.dev/), [2026 release notes](https://docs.warp.dev/changelog/2026/).
 - **[Raycast](https://www.raycast.com/pricing)** — Evaluate the free launcher for [Quicklinks](https://www.raycast.com/core-features/quicklinks) and [local commands](https://github.com/raycast/script-commands) before granting optional permissions. [Calendar](https://manual.raycast.com/calendar) uses macOS EventKit. Choosing visible calendars is a display preference. Review OS access separately. [iOS](https://www.raycast.com/ios) offers shortcuts and a keyboard. Cross-device sync adds a cloud dependency. Keep local dictation. [Ollama support](https://manual.raycast.com/ai/local-models) applies to selected AI interactions while [Dictation](https://manual.raycast.com/ai/dictation) sends audio to ElevenLabs under zero retention. Reviewed 2026-12-12.
 - **[Omarchy](https://omarchy.org/)** -- Attractive, opinionated Linux distribution, but there is no reason to move this macOS workflow onto an operating system bundle to acquire tools already chosen individually. Appreciate the integration; do not trial it without a Linux-machine need.
-- **[Herdr App](https://herdr.dev/)** — Trial for session visibility. [Mobile](https://herdr.dev/mobile/) connects to Herdr Core via SSH and opens real terminals. The TUI uses a different server. Test the [demo](https://apps.apple.com/us/app/herdr/id6828898364), lock-screen alerts, approval context, interruption and reconnection before replacing Paseo. [Native panels](https://github.com/herdrdev/herdr-app/blob/master/defaults/AGENTS.md) can invoke commands. Open complete web interfaces in a browser. Inventory Core separately on uninstall.
+- **[Herdr App](https://herdr.dev/)** — Retired. Revisit first if mobile coding returns. [Mobile](https://herdr.dev/mobile/) connects to Herdr Core via SSH and opens real terminals. The TUI uses a different server. Test the [demo](https://apps.apple.com/us/app/herdr/id6828898364), lock-screen alerts, approval context, interruption and reconnection before granting access. [Native panels](https://github.com/herdrdev/herdr-app/blob/master/defaults/AGENTS.md) can invoke commands. Open complete web interfaces in a browser. Inventory Core separately on uninstall.
 - **[Wave](https://www.waveterm.dev/)** — Browser blocks and HTML widgets may justify a trial if web embedding becomes essential. Review both usage reporting and the separate install ping in [telemetry settings](https://docs.waveterm.dev/telemetry). See [terminal decisions](../../docs/decisions/tombstones.md) for cmux Classic.
 - **[LaunchControl](https://www.soma-zone.com/LaunchControl/)** — Inspect existing launchd jobs visually. Keep versioned definitions authoritative. [Lingon](https://www.peterborgapps.com/lingon/) is another option for editing schedules. Avoid scheduling a job twice.
 - **[Yazelix](https://github.com/luccahuguet/yazelix)** -- Reproducible terminal IDE bundling **Yazi + Zellij + Helix** with an AI-aware layout. No longer an aspiration: the Zellij layer has not earned regular use, so adding a larger terminal-IDE bundle would compound the wrong surface.
-- **[Zellij](https://zellij.dev/)** -- **Retired 2026-08-26.** Its web client, layouts, multiplayer attachment, and serialized resurrection were not used. Paseo owns agent continuity and the phone experience; there is no remaining phone-shell requirement.
-- **tmux** -- **Retired 2026-08-26.** Do not introduce a terminal multiplexer without a demonstrated local process-continuity need. It is not part of the Paseo mobile path.
+- **[Zellij](https://zellij.dev/)** -- **Retired 2026-08-26.** Its web client, layouts, multiplayer attachment, and serialized resurrection were not used. There is no remaining phone-shell requirement.
+- **tmux** -- **Retired 2026-08-26.** Do not introduce a terminal multiplexer without a demonstrated local process-continuity need.
 - **[Atuin](https://atuin.sh/)** -- Command history in SQLite with full-screen fuzzy search on the up-arrow + cross-machine sync. Evaluate as a `Ctrl-R` upgrade.
 - **[Lazygit](https://github.com/jesseduffield/lazygit)** -- TUI for git, faster than CLI for hunk staging, rebasing, diffs. **Especially valuable alongside AI agents** -- file-level diff view gives precise control over every AI-touched line before committing.
 - **[Lazydocker](https://github.com/jesseduffield/lazydocker)** -- Same TUI pattern for containers.
@@ -75,8 +75,7 @@ migration. Evaluate NixOS separately for a real Linux server or VM need.
 
 ### Cross-harness mobile agent control
 
-Paseo over Tailscale is the adopted phone surface for Pi, Claude Code, and Codex.
-Use the [Paseo skill](../../agents/skills/paseo-management/SKILL.md) for operations.
+Private web access over Tailscale needs no shell or coding daemon.
 The rejected terminal, continuity, and fleet alternatives and their revisit
 conditions live in [tombstones](../../docs/decisions/tombstones.md#terminal-continuity-mobile-access-and-process-runners).
 
@@ -104,7 +103,7 @@ ciphertext, not payloads. The important limits are:
 - This is a young, pre-1.0 project. The latest release was `0.4.7`, published
   2026-07-31; only the latest release is supported, the macOS binaries are not
   notarized, and the security policy says the project has a very small team.
-- It does not serve the current workflow. The owner does not need phone terminal access; Paseo over Tailscale already owns agent continuity and mobile control.
+- It does not serve the current workflow. The owner does not need phone terminal access.
 
 **Disposition:** out for daily phone access. Re-evaluate only for a concrete temporary shell-sharing need. If trialed, use a non-sensitive test account, pin a release, inspect the installer, and serve only the narrow capability required.
 

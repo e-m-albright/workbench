@@ -27,7 +27,7 @@ fail with migration guidance. Sourcing the launcher removes obsolete functions
 including `cou`, `ccu`, `pih`, `pihr`, `pihu`, and `pil`. Pi's `-r` retains native
 resume behavior.
 
-Zed built-ins, external editor agents, Paseo providers, and desktop agents are
+Zed built-ins, external editor agents, agent daemons, and desktop agents are
 not covered by this terminal boundary. An editor or daemon can execute tool
 requests with its own host permissions. Containing the requesting process does
 not independently contain those host callbacks.

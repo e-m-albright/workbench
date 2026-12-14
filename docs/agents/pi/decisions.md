@@ -144,7 +144,7 @@ These decisions are intentional. Re-evaluate only when the named condition chang
 | Automatic parallel writers | Rejected | Shared-checkout mutation races and unclear ownership are worse than sequential work. | Every writer is isolated in a worktree with explicit ownership and parent verification. |
 | `pi-mcp-adapter` MCP proxy | Removed 2026-07-22 | See the canonical experiment record in [`decisions/tombstones.md`](../../decisions/tombstones.md#retired-pi-harness-experiments). The permission policy's remote-MCP default-deny stays as dormant defense. | Use the revisit trigger recorded there. |
 | `pi-web-access` | Deferred | Useful search/fetch coverage, but it combines multiple providers, automatic repository cloning, browser-cookie access, local-video upload, and several fallback egress paths in one 7 MB package. | Existing retrieval repeatedly blocks work and a constrained configuration can prove provider and data-flow boundaries. |
-| Background scheduler, routines, or durable goals inside Pi | Rejected | Process continuity, scheduled automation, and long-lived objectives are separate concerns owned by Paseo, the operating system, CI, private automation, or hosted harnesses. Cursor Automations reinforces the value of event triggers and scoped tools, not the value of embedding a scheduler in the interactive harness. | A recurring workflow cannot be expressed safely by those owners and specifically requires Pi session state. |
+| Background scheduler, routines, or durable goals inside Pi | Rejected | Process continuity, scheduled automation, and long-lived objectives are separate concerns owned by the operating system, CI, private automation, or hosted harnesses. Cursor Automations reinforces the value of event triggers and scoped tools, not the value of embedding a scheduler in the interactive harness. | A recurring workflow cannot be expressed safely by those owners and specifically requires Pi session state. |
 | Persistent cross-session agent memory | Rejected | Durable knowledge belongs in repository documentation and temporary handoffs are explicit. An opaque memory backend would add hidden context and another private state store. | Repeated loss survives the existing documentation and handoff workflow, with a bounded retrieval design that can be inspected and deleted. |
 | Broad community package bundle | Rejected | Permanent metadata and arbitrary-code surface grow faster than proven value. | Each package independently passes the selection rules. |
 | Duplicate diff approval UI | Rejected | Git diff, precise Edit failures, tests, and review skills already provide the verification loop. | A recurring bad patch bypasses those layers and a preview gate would have caught it. |
@@ -197,7 +197,6 @@ Working policy:
 
 - **Adopted in Pi 0.84.3:** managed settings use native fullscreen. It owns the viewport and supports search, selection, links, and jumps between user-prompt markers.
 - **Accepted limit:** fullscreen does not jump to final answers or summarize work. The custom Transcript Reader decision and revisit trigger live in [`decisions/tombstones.md`](../../decisions/tombstones.md#retired-pi-harness-experiments).
-- **Paseo boundary:** the mobile client owns its transcript rendering; terminal navigation does not change Paseo.
 
 ### Code intelligence
 
@@ -256,11 +255,9 @@ Working policy:
 
 ### Remote and phone access
 
-- **Adopted stack:** Paseo is the sole agent-aware phone surface for Pi, Claude Code, and Codex. Its daemon binds directly to the Tailscale interface with the relay disabled.
-- **Deliberate absence:** there is no phone shell, terminal multiplexer, browser terminal, or Mission Control session manager. The owner does not need terminal connectivity from the phone, and Paseo owns agent process continuity.
-- **Productivity integration:** a private workflow surface and Paseo may both use Tailscale, but remain separate applications and trust boundaries.
-- **Build threshold:** do not build a replacement viewer until Paseo fails a concrete workflow and an existing cross-harness client cannot satisfy it. Normalizing three harness protocols remains product-sized work.
-- **Boundary:** never expose an agent directly to the public network.
+Keep phone access limited to the private web service. Revisit mobile coding only
+if an actual session needs to resume on a phone. Never expose an agent directly
+to the public network.
 
 ### Source connectors
 

@@ -86,7 +86,7 @@ In [Rethinking Claude Code Best Practices — Lydia Hallie, Anthropic](https://w
 
 A CNCF commentary summarized the case for separating a scalable agent loop from the filesystems, sandboxes, permissions, context, and client interfaces around it. That is a sensible architecture for hundreds of migratable sessions, but it does not make a cloud-native control plane a requirement for a single operator. Kubernetes' Koordinator GPU-utilization case in the same article is unrelated evidence about workload scheduling, not evidence for agent-harness design.
 
-Keep Pi local and inspectable while one machine and one parent plus bounded worker meet the need. Revisit a hosted split only when measured session recovery, multi-device continuity, shared execution capacity, or tenant isolation cannot be solved by Paseo, hosted vendor tasks, or the current worker. At that point define the agent loop, execution environment, storage, identity, policy, and client protocol as separate contracts before selecting Kubernetes or another substrate.
+Keep Pi local and inspectable while one machine and one parent plus bounded worker meet the need. Revisit a hosted split only when measured session recovery, multi-device continuity, shared execution capacity, or tenant isolation cannot be solved by hosted vendor tasks, or the current worker. At that point define the agent loop, execution environment, storage, identity, policy, and client protocol as separate contracts before selecting Kubernetes or another substrate.
 
 Source: The New Stack, [What Kubernetes' “monolith” lesson means for AI agent harnesses](https://thenewstack.io/kubecon-agent-harness-koordinator/), 2026-10-02. The article is HPE-sponsored and mainly summarizes Craig McLuckie's argument rather than presenting an implementation evaluation.
 
@@ -304,8 +304,7 @@ opinionated fork instead of a small core you own.
   didn't address a pain point we actually have, and the mobile experience (chat
   reliability and the low-contrast, hard-to-read interface) wasn't there for us;
   making it feel good would take meaningful custom-CSS/theming work, since it
-  ships no high-contrast option. Paseo covers our daily phone-driving need far
-  more pleasantly, so cptr is parked, not adopted. Worth another look if its
+  ships no high-contrast option. The cptr trial is parked. Worth another look if its
   mobile UI matures or we grow into its browser/computer-use capabilities. Fully
   removed from `dfs remote`; if a nicer-looking alternative is wanted later,
   [CloudCLI (siteboon/claudecodeui)](https://github.com/siteboon/claudecodeui)
@@ -331,7 +330,7 @@ or model ranking.
 
 ## Open questions / to-do (tracked)
 
-- [ ] **Cross-harness mobile control:** Paseo over Tailscale is adopted. Do not build a replacement until Paseo fails a concrete workflow and an existing cross-harness client cannot satisfy it. A Pi-only browser UI cannot meet the requirement.
+- [ ] **Cross-harness mobile control:** Revisit existing mobile clients only if resuming coding sessions on a phone becomes necessary.
 - [ ] **Deep-profile the additions** to matrix parity: Open Interpreter, Aider,
       Gemini CLI, Cline, Cursor (agent surface), plus Conductor/cmux positioning
       detail.
@@ -370,7 +369,7 @@ Terminal multiplexers and agent-aware clients solve different problems:
 - **Terminal multiplexers** preserve arbitrary shell processes, but add no value when phone terminal access is not required.
 - **A session launcher** lists and opens sessions, but is not itself a readable mobile transcript viewer.
 
-A generic terminal in a phone browser is uniform across harnesses but remains a poor touch interface. Standardize on Paseo over Tailscale rather than maintaining a second terminal-shaped mobile path.
+A generic terminal in a phone browser is uniform across harnesses but remains a poor touch interface.
 
 Treat “works while the Mac is locked” as an execution-location claim, not permission to control a locked computer. A hosted Codex task can continue in OpenAI's environment after the local app disconnects; a local agent still inherits the operating system's lock, sleep, credential, and application constraints. Decide between local continuity and hosted execution by the data and trust boundary, not by the convenience headline.
 
@@ -380,7 +379,7 @@ Treat “works while the Mac is locked” as an execution-location claim, not pe
 
 - **[Jules (Google)](https://jules.google)** -- Async coding agent (Gemini-powered) that clones your repo into a Google Cloud VM and works in the background, returning a PR. Fire-and-forget execution model; concurrent task support; "Jules Tools" CLI for scripting. Three tiers: free, Google AI Pro, Google AI Ultra (multi-agent). Evaluate as an alternative to Codex Cloud / Claude Code background tasks for backlog churn (deps bumps, test writing, small features).
 
-- **[AgentHub (jamesrochabrun)](https://github.com/jamesrochabrun/AgentHub)** -- **Rejected for the current workflow.** Its SwiftUI monitoring, parallel terminal execution, diffs, worktrees, and GitHub surface optimize a fleet control plane. Paseo plus one parent and bounded delegation is deliberately smaller. Revisit only if measured cross-session coordination friction, rather than raw concurrency, becomes the limiting problem.
+- **[AgentHub (jamesrochabrun)](https://github.com/jamesrochabrun/AgentHub)** -- **Rejected for the current workflow.** Its SwiftUI monitoring, parallel terminal execution, diffs, worktrees, and GitHub surface optimize a fleet control plane. One parent with bounded delegation is sufficient. Revisit only if measured cross-session coordination friction, rather than raw concurrency, becomes the limiting problem.
 
 ## AI coding agents -- alternatives to evaluate against Claude Code / Codex / Cursor
 

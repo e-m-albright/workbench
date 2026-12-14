@@ -208,6 +208,7 @@ def test_work_profile_does_not_require_or_inspect_personal_pi_package_cache(tmp_
     ],
 )
 def test_work_drift_rejects_reintroduced_personal_surfaces(tmp_path, monkeypatch, surface, capsys):
+    monkeypatch.setattr(sync, "WORK_SKILL_EXCLUDES", {"testing"})
     monkeypatch.setattr(drift.shutil, "which", lambda name: f"/usr/local/bin/{name}")
     sync.sync_pi(tmp_path, deploy_skills=True, deploy_plugins=False, profile="work")
     pi_home = tmp_path / ".pi/agent"
@@ -225,7 +226,7 @@ def test_work_drift_rejects_reintroduced_personal_surfaces(tmp_path, monkeypatch
         )
     else:
         root = tmp_path / (".agents/skills" if surface == "shared-skill" else ".pi/agent/skills")
-        shutil.copytree(core.AGENTS / "skills/paseo-management", root / "paseo-management")
+        shutil.copytree(core.AGENTS / "skills/testing", root / "testing")
 
     assert drift.drift(tmp_path, ("pi",), verify_plugins=False, profile="work") == 1
     assert "personal" in capsys.readouterr().out
@@ -244,9 +245,9 @@ def test_personal_to_work_migration_preserves_unknown_additions(tmp_path, monkey
     models["providers"]["external"] = {"baseUrl": "https://example.test/v1"}
     models_path.write_text(json.dumps(models))
     for root in (".agents/skills", ".pi/agent/skills"):
-        shutil.copytree(
-            core.AGENTS / "skills/paseo-management", tmp_path / root / "paseo-management"
-        )
+        skill = tmp_path / root / "paseo-management/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("Retired installation.")
     external_skill = pi_home / "skills/external/SKILL.md"
     external_skill.parent.mkdir(parents=True)
     external_skill.write_text("---\nname: external\ndescription: Owner-managed skill.\n---\n")
@@ -265,23 +266,24 @@ def test_personal_to_work_migration_preserves_unknown_additions(tmp_path, monkey
 
 
 @pytest.mark.parametrize("profile", ["personal", "work"])
-def test_sync_retires_archify_from_every_skill_root(tmp_path, profile):
-    assert "archify" in core.RETIRED_SKILLS
+@pytest.mark.parametrize("name", ["archify", "paseo-management"])
+def test_sync_retires_skills_from_every_skill_root(tmp_path, profile, name):
+    assert name in core.RETIRED_SKILLS
     for root in (".claude/skills", ".agents/skills", ".pi/agent/skills"):
-        skill = tmp_path / root / "archify/SKILL.md"
+        skill = tmp_path / root / name / "SKILL.md"
         skill.parent.mkdir(parents=True)
-        skill.write_text("---\nname: archify\ndescription: Retired installation.\n---\n")
+        skill.write_text(f"---\nname: {name}\ndescription: Retired installation.\n---\n")
     findings, external = [], []
     drift._check_skills(tmp_path / ".agents/skills", "pi", findings, external, profile=profile)
     drift._check_pi_native_skills(tmp_path / ".pi/agent/skills", findings, external, profile)
-    assert any("retired pi skill still present: archify" in finding for finding in findings)
-    assert not any("archify" in item for item in external)
+    assert any(f"retired pi skill still present: {name}" in finding for finding in findings)
+    assert not any(name in item for item in external)
 
     sync.sync_claude(tmp_path, deploy_skills=True, deploy_plugins=False, profile=profile)
     sync.sync_pi(tmp_path, deploy_skills=True, deploy_plugins=False, profile=profile)
 
     for root in (".claude/skills", ".agents/skills", ".pi/agent/skills"):
-        assert not (tmp_path / root / "archify").exists()
+        assert not (tmp_path / root / name).exists()
 
 
 def test_sync_reports_skill_repair_and_retirement_then_becomes_unchanged(

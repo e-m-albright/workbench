@@ -18,7 +18,7 @@ private workflow layers
 ### 1. [`dotfiles`](https://github.com/e-m-albright/dotfiles) — host foundation
 
 Turns a fresh Mac into the working host: packages, shell, terminal, editors,
-Git, macOS preferences, privacy utilities, and Tailscale-direct Paseo access. Owns the `dotfiles` Typer CLI. It installs Workbench and delegates agent configuration to it.
+Git, macOS preferences, privacy utilities, and private web access over Tailscale. Owns the `dotfiles` Typer CLI. It installs Workbench and delegates agent configuration to it.
 
 ### 2. `workbench` (this repository) — agent intelligence and standards
 
