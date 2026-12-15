@@ -11,8 +11,8 @@
       },
       "models": [
         {
-          "id": "Qwen3.6-35B-A3B-oQ4e-mtp",
-          "name": "Qwen 3.6 35B-A3B optimized MLX 4-bit + MTP (private agent, ~51-80 tok/s)",
+          "id": "Qwen4-35B-A3B-3bit",
+          "name": "Qwen4 35B-A3B MLX 3-bit (private)",
           "reasoning": true,
           "input": ["text", "image"],
           "contextWindow": 262144,

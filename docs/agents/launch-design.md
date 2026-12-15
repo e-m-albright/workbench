@@ -19,7 +19,7 @@ October 13 source; it was not rerun against the corrections.
 | Managed Claude | `cc` | Hosted | Same policy; native auto approval remains a separate layer |
 | Managed Pi | `p` | Hosted | Same policy; native `-r` still resumes |
 | Native vendor | `codex`, `claude`, `pi` | Vendor configuration | None added when launched from the host |
-| Native local Pi | `pi --route private --provider omlx` | Local | None added when launched from the host |
+| Native local Pi | `pi --route private` | Local | None added when launched from the host |
 
 Managed footers show `cloud > managed`. Admitted shared paths are
 `~/code/public`, `~/Desktop`, and `~/Downloads`. There is no managed repository-only

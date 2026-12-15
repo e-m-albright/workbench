@@ -139,7 +139,7 @@ operational state.
 | `co` | Hosted Codex | Same managed policy |
 | `cc`, `ccr` | Hosted Claude | Same managed policy; `ccr` requests native plan mode |
 | `pi`, `codex`, `claude` | Native vendor selection | No added Workbench boundary when started from the host |
-| `pi --route private --provider omlx` | Local | Native Pi; no added Workbench boundary |
+| `pi --route private` | Local | Native Pi; no added Workbench boundary |
 
 Full vendor commands retain shared configuration, skills, extensions, and soft
 permission guards. They do not disable their vendor's own approval or sandbox

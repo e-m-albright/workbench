@@ -16,7 +16,7 @@ entrypoints. Invalid runtime, policy, repository, or sandbox state fails closed.
 
 Full commands `codex`, `claude`, and `pi` keep native behavior and shared
 configuration without adding this outer boundary. Native local Pi uses
-`pi --route private --provider omlx`. Native vendor approval and sandbox settings
+`pi --route private`. Native vendor approval and sandbox settings
 still apply. A full binary invoked inside a managed parent inherits its outer
 restrictions; changing the executable name or clearing environment variables
 cannot remove that policy. The [launch design catalogue](../agents/launch-design.md)

@@ -163,7 +163,7 @@ Working policy:
   share the `cloud > managed` boundary. Native commands started from the host
   add no Workbench boundary; a child started inside containment inherits it.
 - Managed sessions admit the selected ordinary checkout, public code, Desktop,
-  and Downloads with invariant exclusions. Native `pi --route private --provider omlx`
+  and Downloads with invariant exclusions. Native `pi --route private`
   selects local inference without adding operating-system isolation. Provider
   routing and filesystem authority remain separate choices.
 - Connector grants and data release remain separate from filesystem access.

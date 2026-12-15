@@ -7,12 +7,17 @@ in the [local Apple Silicon runbook](https://github.com/e-m-albright/dotfiles/bl
 Embedding models and private-corpus provider choices live in the separate
 [embedding-retrieval guide](../../systems/retrieval.md).
 
-**Snapshot:** 2026-08-29. Model availability, throughput, and prices move quickly;
-re-check the linked primary source before spending money or changing a default.
+**Comparison snapshot:** 2026-08-29. Model availability, throughput, and prices move quickly.
+Recheck the linked primary source before spending money or changing a default.
 
 ## Current decision
 
-The useful architecture is a barbell:
+The private Pi route uses [Qwen4-35B-A3B in 3-bit MLX](https://huggingface.co/mlx-community/Qwen4-35B-A3B-3bit)
+as of 2026-12-14. The 25.2 GB download leaves more headroom on a 48 GB Mac
+than the 35 GB optimized 4-bit variant. [Qwen4](https://huggingface.co/blog/qwen4)
+has additional per-layer embedding tables, so the parameter count in the name
+understates its storage requirements. Keep the existing 256K Pi context budget.
+The model's advertised maximum does not establish what will fit on this machine.
 
 1. Run private and ordinary work locally through **oMLX** on Apple Silicon.
 2. Send coding and genuinely difficult non-sensitive work to the existing frontier
@@ -25,14 +30,14 @@ The local acceptance floor is **30 generated tokens per second**. The target is
 50-80; 100+ is valuable only when the model remains capable enough to complete the
 work without recovery turns.
 
-## Local model ranking: M4 Pro, 48 GB
+## August 2026 measurements on an M4 Pro with 48 GB
 
 These are candidates that fit, or plausibly fit, the machine's roughly 37-40 GB
 practical Metal working-set ceiling. Throughput is not a quality score.
 
 | Rank | Model | Base release | Tested MLX build | Local generation speed | Artificial Analysis intelligence | Current take |
 |---|---|---|---|---:|---:|---|
-| 1 | [Qwen3.6-35B-A3B oQ4e + MTP](https://huggingface.co/Jundot/Qwen3.6-35B-A3B-oQ4e-mtp) | 2026-04-15 | 2026-07-02 | 76.8 at 4K; 80.3 at 16K; 50.7 at 64K | 32 reasoning; 25 non-reasoning | Best demonstrated speed and agent quality. Active trial. |
+| 1 | [Qwen3.6-35B-A3B oQ4e + MTP](https://huggingface.co/Jundot/Qwen3.6-35B-A3B-oQ4e-mtp) | 2026-04-15 | 2026-07-02 | 76.8 at 4K, 80.3 at 16K, 50.7 at 64K | 32 reasoning, 25 non-reasoning | Previous local default. |
 | 2 | [Gemma 4 26B-A4B](https://huggingface.co/lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit) | 2026-04-02 | 2026-06-04 | 57.5 at 4K; 50.5 at 16K; 33.9 at 64K | 26 reasoning; 20 non-reasoning | **Rejected as the local default.** Slower than Qwen with no observed quality advantage; weights removed after the A/B. |
 | 3 | [GLM-4.7-Flash](https://huggingface.co/zai-org/GLM-4.7-Flash) | 2026-01-19 | Current 4-bit build tested 2026-08 | 62.0 at 1K; 51.2 at 4K; 33.4 at 16K | Not on the current Artificial Analysis board | The likely model meant by “ZLM”: **GLM**, from Z.ai. It clears the speed floor but is older than the preferred five-month window. |
 | 4 | [Gemma 4 E4B](https://huggingface.co/Grunzig/gemma-4-E4B-it-qat-oQ4e-fp16-mtp) | 2026-04-02 | 2026-08-20 | Up to 87 | 12 reasoning; 9 non-reasoning | Attractive quick model, but its intelligence score is far below Qwen and Gemma 26B. |
@@ -60,7 +65,7 @@ improved materially when given relevant personal context, but still added
 speculative rationale and over-alerted on a recognized sign-in flow. The result is
 **approved for supervised private assistance, not autonomous operational writes**.
 
-### Why Qwen3.8 does not replace Qwen3.6 locally
+### Why Qwen3.8 did not replace Qwen3.6 in August
 
 Artificial Analysis's `xhigh` label is a reasoning-effort setting used to measure
 quality. It usually increases the number of reasoning tokens and therefore total
