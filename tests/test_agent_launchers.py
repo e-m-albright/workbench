@@ -132,11 +132,19 @@ def test_private_commit_macro_is_text_only_and_explicitly_local(launch_home):
     binary.chmod(0o700)
     result = invoke(launch_home, 'PATH="$HOME:$PATH" _wb_local_commit_message --no-session')
     assert result.returncode == 0, result.stderr
+    router = json.loads((ROOT / "agents/pi/inference-router.json").read_text())
     assert result.stdout.splitlines() == [
         "--route",
         "private",
         "--provider",
         "omlx",
+        "--model",
+        router["private"]["model"],
+        "--thinking",
+        "low",
+        "--no-extensions",
+        "-e",
+        str(launch_home / ".pi/agent/extensions/inference-router.ts"),
         "--no-session",
         "--no-tools",
     ]

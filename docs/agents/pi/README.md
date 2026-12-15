@@ -139,7 +139,7 @@ operational state.
 | `co` | Hosted Codex | Same managed policy |
 | `cc`, `ccr` | Hosted Claude | Same managed policy; `ccr` requests native plan mode |
 | `pi`, `codex`, `claude` | Native vendor selection | No added Workbench boundary when started from the host |
-| `pi --route private --provider omlx` | Local | Native Pi; no added Workbench boundary |
+| `pi --route private` | Local | Native Pi; no added Workbench boundary |
 
 Full vendor commands retain shared configuration, skills, extensions, and soft
 permission guards. They do not disable their vendor's own approval or sandbox
@@ -201,7 +201,7 @@ remain denied inside every admitted directory. The
 risks, and dated verification evidence. The
 [managed-surfaces reference](../../configuration.md) owns deployment paths.
 
-Editor and Paseo callbacks may execute tools with their own host permissions.
+Editor and daemon callbacks may execute tools with their own host permissions.
 The terminal boundary does not contain those callbacks or desktop agents.
 Prepare the runtime, sync, reload the shell, and start a fresh process after
 configuration changes; existing processes retain launch-time permissions.

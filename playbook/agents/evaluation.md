@@ -13,6 +13,12 @@ The tooling splits into two categories that increasingly overlap:
 
 The most capable production stacks combine one from each category. No single tool does everything well.
 
+## Evaluate coding-agent configuration: Vally
+
+[GitHub Copilot Evals](https://github.blog/changelog/2026-11-17-github-copilot-evals-is-now-in-public-preview/), announced November 17, 2026, uses [Vally](https://microsoft.github.io/vally/) to compare skills, agents and tools before and after a customization. The November 27 documentation inspection found a task/executor/trajectory/grader pipeline, custom executors and a programmatic library. The [installation guide](https://microsoft.github.io/vally/get-started/install/) requires a Copilot subscription for its default runtime; no ready-made Pi executor or open-source license was verified.
+
+**EVALUATE the executor contract when configuration changes repeatedly regress other tasks.** Compare a frozen held-out task set with the current advisory skill evaluations, recording successful outcomes, authority violations, tool choices, cost and latency. Calibrate graders on known valid and invalid examples and repeat stochastic trials. This is a candidate for testing the coding setup, not an automatic replacement for application tests, a production tracing backend or the existing evaluation stack. Review source availability, telemetry, retained trajectories and credentials before installation; custom-executor extensibility alone does not prove harness compatibility.
+
 ## Use model judgment to allocate evaluation, not replace it
 
 MIT and Sakana AI's [Self Improvement via Fast Tree-search](https://arxiv.org/abs/2609.19526) uses a judge model for pairwise comparisons among candidate agent patches, aggregates the win-loss graph with a regularized Bradley-Terry model, and spends expensive benchmark runs only on promising nodes. The reported Polyglot gains and cost reductions are research results for recursive coding-agent optimization, not evidence that an ordinary product evaluation should become self-modifying.

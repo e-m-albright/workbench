@@ -1019,7 +1019,7 @@ js_repl = false
         self.assertIn("git diff --staged", gcai)
         self.assertIn("--model openai-codex/gpt-5.3-codex-spark --no-extensions", gcai)
         self.assertIn('"$HOME/code/private/"*', gcai)
-        self.assertIn("--route private", gcai)
+        self.assertIn("--no-extensions --thinking off", gcai)
         self.assertIn("pi_launcher=_wb_local_commit_message", gcai)
         self.assertIn("--no-session --no-context-files", gcai)
         self.assertNotIn("git push", gcai)

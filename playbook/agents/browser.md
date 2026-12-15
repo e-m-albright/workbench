@@ -27,6 +27,8 @@ For current public information, start with the harness's dedicated web-search to
 
 Once a source URL is known, read it directly. In Pi, `agent_browser read <url>` returns readable text through the lightest available reader; the installed proxy may still launch a contained browser. Shortlist sources before opening them, batch independent extraction where supported, and stop when the available evidence answers the request. Escalate to Tier 2 only for rendered state, JavaScript-only content, authentication, interaction, screenshots, or browser diagnostics.
 
+To evaluate [Exa Search](https://exa.ai/docs/reference/search), use public questions with known misses. Hide provider names, hold the result count and date range fixed, and count unique primary sources that change the answer. Check highlights against originals and deduct duplicates and unsupported claims. Consider [Monitors](https://exa.ai/docs/monitors/quickstart) only if timely discovery warrants a webhook and a second schedule.
+
 ## Tier 1 — Playwright tests in CI
 
 **Goal**: Catch regressions automatically, forever, free per run.

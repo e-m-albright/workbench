@@ -2,6 +2,10 @@
 
 Evaluate replacements against a measured runtime or development bottleneck and preserve application behavior.
 
+## Benchmark evidence is not an optimality proof
+
+[arjaythedev's server benchmarks](https://benchmarks.arjaythedev.com/), inspected 2026-12-09, compare implementations of the same API on specified hardware and load. A leaderboard supports a claim about those measurements, not global optimality. Define the workload, correctness contract, hardware model, and objective first. A proof can establish a narrow invariant or a lower bound on operations, communication, or resource use under explicit assumptions; it does not automatically establish real-machine throughput or tail latency. Keep the proof, benchmark harness, workload coverage, and reproducibility evidence separate. Do not execute submitted benchmark implementations merely to inspect the leaderboard.
+
 ## Optimize the user-visible completion path
 
 Uber Eats' 2026 search rebuild is a useful performance method, not a reusable architecture. The team changed its primary metric from backend response time to above-the-fold completion, then removed low-value retrieval, reduced feature hydration, separated ranking data from presentation data, overlapped rendering, hedged selected requests, and reduced serialization and garbage-collection work. The reported 50% end-to-end improvement came from many measured changes rather than one rewrite.

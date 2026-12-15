@@ -1,6 +1,6 @@
 ---
 name: tool-radar
-description: Discover and triage public developer tools without equating popularity with fit. Use for "what tools are trending", GitHub discovery, an industry pulse, a weekly research spike, or updating a tool watchlist.
+description: Find useful developer tools and material product changes. Use for "what tools are trending", "what did I miss", broad research catch-ups, GitHub discovery, or updating a tool watchlist.
 ---
 
 # Tool Radar
@@ -15,6 +15,8 @@ Find promising public developer tools, then separate attention from utility. Thi
 - **Weekly deep research or broad catch-up:** Read [the weekly research workflow](references/weekly.md). Map the tracked baseline, research material changes and gaps, and return a local evidence-backed briefing. This mode is broader than the five-repository shortlist; record deferrals rather than claiming every topic received a fresh audit.
 
 Infer scope from the current repository's stack and stated needs. Ask for topics only when no useful scope is available. In Workbench, discover the relevant subject with `rg --files playbook` and read its existing comparison before searching. Use `playbook/watchlist.md` for open questions and revisit triggers.
+
+For a broad scan, treat named vendors as examples rather than the boundary. Use the weekly workflow to derive independent capability lanes and distinguish discoveries from updates to tracked tools. Preserve an explicitly narrow comparison instead of forcing a landscape survey.
 
 ## Discover
 
@@ -76,6 +78,10 @@ Keep discovery read-only by default. When the user asks to save research in Work
 - Name a new page for the question or capability it owns. Directory scope and filenames provide discovery; individual pages need no registration.
 
 Use `capability-health` for portfolio decisions and `dependency-upgrades` for software already adopted. Tool Radar owns discovery before either workflow begins.
+
+## Regression checks
+
+Use the [frozen evaluation cases](evals/evals.json) and their synthetic fixture to check broad prompts with and without vendor examples, plus an explicitly narrow comparison. These probes test scope and evidence handling without live browsing; they do not measure search quality or prove consistent behavior from one run.
 
 ## Cadence
 

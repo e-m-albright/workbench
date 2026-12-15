@@ -90,6 +90,10 @@ RETIRED_SUBAGENTS = {
     "test-writer": "the portable testing skill owns test design and TDD guidance",
 }
 RETIRED_SKILLS = {
+    "paseo-management": (
+        "retired 2026-12-14 because private web access needs no coding daemon."
+        " Revisit only if mobile coding sessions become necessary"
+    ),
     "archify": (
         "retired 2026-10-20: diagram generation did not earn its upkeep or use;"
         " use Mermaid for small diagrams and native HTML/SVG for richer views."
