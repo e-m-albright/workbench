@@ -19,7 +19,7 @@ WORK_PI_EXTENSIONS = {
     "subagent.ts",
     "workspace-files.ts",
 }
-WORK_SKILL_EXCLUDES = {"paseo-management"}
+WORK_SKILL_EXCLUDES: set[str] = set()
 
 
 def vendors(profile: Profile, selected: tuple[str, ...]) -> tuple[str, ...]:

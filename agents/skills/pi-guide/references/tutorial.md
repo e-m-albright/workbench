@@ -137,7 +137,7 @@ an inherited operating-system boundary.
 | Native Agent Browser | Structured wrapper around the trusted Agent Browser CLI |
 
 Managed `p` and native `pi` share deployed extensions. Native local inference uses
-`pi --route private --provider omlx` from the host. The Google connector is
+`pi --route private` from the host. The Google connector is
 retired; Gmail, Calendar, and Drive remain outside the coding-agent boundary.
 Strava tools require the local provider and their own OAuth grant. The global
 handoff queue also sits outside the managed grants; return continuation text in

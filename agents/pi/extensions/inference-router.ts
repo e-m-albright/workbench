@@ -20,7 +20,7 @@ export interface RouterConfig {
 const DEFAULT_CONFIG: RouterConfig = {
 	defaultMode: "frontier",
 	frontier: { provider: "openai-codex", model: "gpt-6.1-sol" },
-	private: { provider: "omlx", model: "Qwen3.6-35B-A3B-oQ4e-mtp" },
+	private: { provider: "omlx", model: "Qwen4-35B-A3B-3bit" },
 };
 
 function readConfig(path: string): Partial<RouterConfig> {

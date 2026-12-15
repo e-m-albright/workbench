@@ -1,8 +1,10 @@
 # Native runtime dependencies
 
-The locked sandbox runtime uses upstream `node-forge` 1.4.3 through a scoped npm
-override. Packages are installed unchanged with lifecycle scripts disabled. There
-is no local Forge source patch or audit exception.
+The locked sandbox runtime uses upstream `node-forge` 1.4.4 through a scoped npm
+override. This fixes multi-prime RSA private key handling covered by
+[GHSA-w73w-hhm4-q25p](https://github.com/advisories/GHSA-w73w-hhm4-q25p).
+Packages are installed unchanged with lifecycle scripts disabled. There is no
+local Forge source patch or audit exception.
 
 [Native preparation](../../src/workbench/native.py) holds an exclusive lock from
 readiness invalidation through publication. A concurrent preparer fails rather

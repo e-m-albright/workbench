@@ -16,7 +16,7 @@ entrypoints. Invalid runtime, policy, repository, or sandbox state fails closed.
 
 Full commands `codex`, `claude`, and `pi` keep native behavior and shared
 configuration without adding this outer boundary. Native local Pi uses
-`pi --route private --provider omlx`. Native vendor approval and sandbox settings
+`pi --route private`. Native vendor approval and sandbox settings
 still apply. A full binary invoked inside a managed parent inherits its outer
 restrictions; changing the executable name or clearing environment variables
 cannot remove that policy. The [launch design catalogue](../agents/launch-design.md)
@@ -27,7 +27,7 @@ fail with migration guidance. Sourcing the launcher removes obsolete functions
 including `cou`, `ccu`, `pih`, `pihr`, `pihu`, and `pil`. Pi's `-r` retains native
 resume behavior.
 
-Zed built-ins, external editor agents, Paseo providers, and desktop agents are
+Zed built-ins, external editor agents, agent daemons, and desktop agents are
 not covered by this terminal boundary. An editor or daemon can execute tool
 requests with its own host permissions. Containing the requesting process does
 not independently contain those host callbacks.

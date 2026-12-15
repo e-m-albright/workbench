@@ -4,6 +4,12 @@ Reviewed 2026-11-21. Research only: no provider, runtime, gateway, or client is
 adopted by this comparison. Evaluate one bounded workflow when remote availability
 or isolation becomes useful; do not build an agent platform in advance.
 
+## Hosted terminal review (2026-12-12)
+
+[cmux Cloud](https://cmux.com/docs/cloud/machines) keeps a Linux machine running when the client disconnects. Idle machines stay active. Pausing preserves disk and history. [Network controls](https://cmux.com/docs/cloud-security) default to full internet access, and processes share root authority inside each machine. Limit experiments to public inputs and disposable environments without inherited accounts.
+
+[Cloud retention terms](https://cmux.com/privacy-policy) distinguish machine deletion from deleting model call records and conversation archives. Check staff access exceptions, model providers and deletion procedures separately. A remote session on an owned host also discloses any context passed to a hosted model.
+
 ## Separate the responsibilities
 
 | Responsibility | Candidates | Boundary |

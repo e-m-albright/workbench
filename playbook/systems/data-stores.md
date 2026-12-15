@@ -54,7 +54,7 @@ Revisit any of these only with a written capability case.
 |---|---|---|---|
 | **SurrealDB** | multi-model | Embedded mode measured 15–60x slower than SQLite (June 2026 community benchmark); SurrealQL + BSL license lock-in; "agent memory" positioning is storage features plus marketing, not extraction | A capability gap SQLite genuinely can't cover |
 | **Gel** (ex-EdgeDB) | graph-relational | Server weight class for an embedded, single-host use case; strong schema/query language but wrong deployment shape | Same |
-| **Kuzu** | embedded graph | Abandoned upstream 2025-10 after the Apple acqui-hire; forks (Bighorn, Ladybug) have no consolidated steward — the embedded-graph category currently has **no viable option** | A fork consolidates a real steward *and* traversal becomes the primary interrogation mode |
+| **Kuzu** | embedded graph | Abandoned upstream 2025-10 after the Apple acqui-hire; fork stewardship was unresolved in the July survey. This rejection does not establish that the entire embedded-graph category has no maintained candidate; compare [Relate](#embedded-graph-comparison-relate). | A maintained candidate fits a real traversal workload and proves recovery and concurrency requirements |
 | **Dolt** | versioned SQL | Row-level branch/merge is compelling, but a committed deterministic SQL dump already covers reviewability at current write volume | Data PRs at high agent write volume |
 | **XTDB** | bitemporal | Bitemporality covered more cheaply by Graphiti-style `valid_at`/`invalid_at` edge columns in SQLite | Historical truth and conflicting sources becoming the heart of the data model |
 | **Parquet** | columnar format | Immutable analytics format, wrong for a mutable store | — |
@@ -72,6 +72,12 @@ Revisit any of these only with a written capability case.
 | **Cognee** | optional experiment | Run its LLM extraction over a corpus and diff its graph against curated edges; output imports into SQLite; never canonical (its default graph store is orphaned Kuzu) |
 | **Graphiti** (pattern only) | bitemporal edges | The idea import, not the product — see guiding principles |
 | **chDB Durable Layer** | recoverable embedded analytics | **WATCH for ephemeral single-writer analytical state.** It keeps a local ClickHouse working copy and publishes explicit flushes and checkpoints to owner-controlled object storage. It is not a transactional memory service or a replacement for SQLite/Postgres. |
+
+### Embedded graph comparison: Relate
+
+Neo4j's [November 11, 2026 announcement](https://neo4j.com/press-releases/announcing-relate-by-neo4j/) and [Relate repository](https://github.com/relatedb/relate), inspected November 27, describe an Apache-2.0 embedded Rust property graph with Cypher, language bindings, optional write-ahead logging and checkpoints. Its documented limits include an in-memory working set, one graph per store and a single user or agent per process. Head documentation may precede a released binding or feature.
+
+**WATCH; reopen the category, not the canonical store.** This is a maintained candidate to compare after Kuzu, not proof of production maturity or a reason to migrate SQLite. Evaluate only when multi-hop traversal is a measured query problem. Use a regenerable synthetic or approved derived graph to compare query clarity, memory, concurrent access, crash recovery and export against recursive SQL. Verify those properties on a pinned release before retaining authoritative data. The vendor's agent-memory and performance positioning is not independent evidence of retrieval quality or a complete memory pipeline.
 
 ### Recoverable embedded analytics
 

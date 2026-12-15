@@ -10,7 +10,10 @@ State the research window, the reader's job, and what decision this should help.
 Separate tools for doing the work from a market study of potential competitors.
 Inspect the existing subject pages and watchlist before choosing search lanes.
 Map all tracked pages, but distinguish a deep external review from an inventory
-pass. An unexamined category is deferred, not unchanged.
+pass. An unexamined category is deferred, not unchanged. Treat vendor names in a
+broad request as examples, unless the user explicitly limits the comparison. Derive
+search lanes from capabilities and operating problems before looking up those names;
+a familiar-vendor release scan alone does not satisfy independent discovery.
 
 Keep reusable technical conclusions in their existing playbook subjects. Keep
 personal recommendations and provisional reports in ignored local artifacts or
@@ -57,7 +60,8 @@ systems, languages and deployment; research, learning, design and persuasion;
 coordination and integrations. Check urgent deprecations and security changes
 every run, rotate one deeper investigation, and reserve about one quarter of the
 budget for topics outside the watchlist. Treat that allocation as a pilot policy,
-not a measured optimum.
+not a measured optimum or a quota of published stories. A quiet lane can earn no
+story; do not fill it with weak evidence.
 
 For an explicitly exhaustive landscape request, expand beyond a quick scan only
 where the initial results cannot answer the question. Search serially with
@@ -82,8 +86,12 @@ A mirror is weaker evidence and must be labeled as such.
 
 For every consequential change, establish the previous baseline, dated new
 evidence, implication, strongest counterargument, and exact next action. Separate
-newly discovered products from newly launched products. Verify repository license,
-maintenance, permissions and security before any trial; star totals do not prove
+newly discovered products from newly launched products. Classify supported findings
+as new candidates relative to the inspected baseline, material changes to tracked
+tools, or assumptions reopened by evidence. Name the baseline surface and its limit;
+a failed lookup does not establish that something was never tracked. Lead with useful
+unprompted findings when available, not a second list of the user's examples.
+Verify repository license, maintenance, permissions and security before any trial; star totals do not prove
 growth or quality. Keep the actionable repository shortlist to five even when the
 broader category map is larger.
 

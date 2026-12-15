@@ -18,10 +18,14 @@ afterEach(() => vi.unstubAllEnvs());
 const theme = { fg: (_color: string, text: string) => text };
 
 describe("Pi model routing", () => {
-	test("advertises the full context window exposed by oMLX", () => {
+	test("routes private sessions to Qwen4 and preserves the local context budget", () => {
 		const models = JSON.parse(readFileSync(new URL("../agents/pi/models.json", import.meta.url), "utf8"));
+		const router = JSON.parse(
+			readFileSync(new URL("../agents/pi/inference-router.json", import.meta.url), "utf8"),
+		);
+		expect(router.private).toEqual({ provider: "omlx", model: "Qwen4-35B-A3B-3bit" });
 		const localModel = models.providers.omlx.models.find(
-			(model: { id: string }) => model.id === "Qwen3.6-35B-A3B-oQ4e-mtp",
+			(model: { id: string }) => model.id === router.private.model,
 		);
 		expect(localModel).toMatchObject({ contextWindow: 262144, maxTokens: 32768 });
 	});

@@ -82,11 +82,11 @@ and `AUTHORITY=managed`. The shortcuts `p`, `cc`, and `co` use this pair and sho
 The isolated HOME maps the scratch directory names to their host destinations.
 The full commands `pi`, `claude`, and `codex` retain native behavior, shared
 settings, skills, and soft guards without adding an outer sandbox. Native local
-Pi uses `pi --route private --provider omlx`; it has no Workbench outer boundary.
+Pi uses `pi --route private`; it has no Workbench outer boundary.
 The [launch design catalogue](agents/launch-design.md) owns the comparison.
 Retired `--restricted`, `--daily`, and `--unrestricted` flags fail with migration
 guidance; sourcing the launcher removes obsolete aliases such as `cou`, `ccu`,
-`pih`, `pihr`, `pihu`, and `pil`. Editor and Paseo host tool callbacks are not
+`pih`, `pihr`, `pihu`, and `pil`. Editor and daemon tool callbacks are not
 contained by this terminal boundary. Running processes retain their existing
 boundary, including native binaries they launch as children.
 
