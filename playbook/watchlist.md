@@ -9,7 +9,7 @@ it does not imply a scheduled monitoring service.
 
 | Question or candidates | Revisit when | Evidence and comparison |
 | --- | --- | --- |
-| Herdr | Revisit first for mobile coding when a phone needs to resume sessions on more than one approved host. Test the demo, approval controls and revocation before granting SSH access. | [Session boundaries](agents/remote-execution.md), [mobile demo](https://herdr.dev/mobile/) |
+| Herdr and Heeler | Revisit Herdr first if mobile coding needs to resume sessions on multiple approved hosts. Compare Heeler with Paseo for approval controls, data collection and revocation before granting SSH access. | [Session boundaries](agents/remote-execution.md), [mobile demo](https://herdr.dev/mobile/), [Heeler](https://apps.apple.com/us/app/heeler-agent-console/id6797263135) |
 | Gemini web schedules and custom apps | Compare one read-only brief with a saved search. Revisit desktop handoff when it supports remote use beyond a nearby device. | [Google recurring work](agents/assistants.md#google-recurring-work-2026-12-12), [desktop decisions](../docs/decisions/tombstones.md) |
 | Exa Search | A baseline misses important public sources. Compare the same questions, time window and reading budget before adding a provider. | [Public search evaluation](agents/browser.md#tier-0--search-and-direct-reading) |
 | cmux NEXT | A shipping phone client supports review and approvals across local agents. Verify cost, inference routing and revocation before replacing an existing client. | [Agent workspaces](agents/harnesses.md), [remote access](agents/remote-execution.md) |
@@ -49,6 +49,9 @@ it does not imply a scheduled monitoring service.
 | Cloudflare Kitesurf | Public JavaScript extraction makes browser resources or cloud concurrency a measured constraint, or persistent-session support materially improves; no adoption now | [Engine trade-offs and trial criteria](agents/browser.md#kitesurf-watch-not-adopted) |
 | VoiceInk, Handy, OpenWhispr | A concrete dictation or conversational workflow merits a local trial | [Voice interfaces](agents/voice.md) |
 | New models and managed agent APIs | A release changes capability, privacy, portability, or an execution boundary | [Providers](agents/models/providers.md), [inference](agents/models/inference.md), [platforms](agents/platforms.md) |
+| NEAR AI, Phala, Confidential AI | Evaluate NEAR AI first when a client can verify the model before sending a prompt and reject a bad receipt. Test with synthetic data. | [Confidential inference](agents/models/inference.md#private-inference-away-from-the-workstation) |
+| Hosted model APIs and rental GPUs | Reprice a representative workload if local availability blocks regular use. Reconsider Cloud Run GPU only if custom weights or control justify cold starts and paid idle time. | [Provider comparisons and billing](agents/models/inference.md#private-inference-away-from-the-workstation) |
+| Open WebUI and Hermes | Revisit a separate runner only when chat plus scheduled jobs cannot complete a recurring task. | [Mobile access](agents/assistants.md#mobile-access-to-local-tools-2026-12-14) |
 
 ## Engineering
 

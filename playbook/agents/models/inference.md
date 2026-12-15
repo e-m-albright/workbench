@@ -337,6 +337,42 @@ Use [Artificial Analysis](https://artificialanalysis.ai/) for current cross-host
 latency, throughput, quality, and price comparisons instead of preserving a price
 table that will rot.
 
+### Private inference away from the workstation
+
+**Review, 2026-12-14.** Keep local inference as the default for sensitive work.
+If the local model is unavailable, stop or queue the request. A private network
+protects the connection to the application. The application host can still
+read the conversation, and a remote model receives the context sent to it.
+
+**Evaluate NEAR AI first** for a bounded confidential inference trial.
+The [NEAR AI SDK](https://docs.near.ai/cloud/quickstart) documents how to verify
+the gateway and model before sending a prompt, encrypt to the verified model
+key and check the signed response. A generic OpenAI-compatible client does
+not perform those checks automatically. This is a vendor claim pending a
+local test. Use synthetic inputs, verify the exact model and route, and
+confirm that missing evidence or a modified receipt prevents tool execution.
+Check where the client stores history and whether streaming preserves the
+checks. Compare [Phala](https://phala.com/confidential-ai-models) and
+[Confidential AI](https://confidential.ai/pricing) against the same test.
+If a custom runtime is essential, compare [VoltageGPU](https://voltagegpu.com/confidential-compute)
+with Google Cloud and Azure confidential GPU options. Verify the guest software
+and CPU and GPU evidence before releasing any keys.
+
+| Alternative | When to reconsider | What to verify |
+|---|---|---|
+| [QwenCloud](https://docs.qwencloud.com/models/qwen4-35b-a3b), [Google Cloud Gemini](https://cloud.google.com/model-garden/pricing), [AWS Bedrock](https://aws.amazon.com/bedrock/) | An occasional task needs a larger model or an available endpoint. | Compare model quality on the same public inputs. Check the exact region, logging and retention exceptions, including [Google's abuse monitoring](https://cloud.google.com/vertex-ai/generative-ai/docs/vertex-ai-zero-data-retention). |
+| Together AI, Fireworks AI, Cloudflare Workers AI, [OVHcloud AI Endpoints](https://www.ovhcloud.com/en/public-cloud/ai-endpoints/), [Scaleway](https://www.scaleway.com/en/docs/generative-apis/) | A [managed host](#managed-open-model-inference-hosts) offers better model selection, price or residency. | Check who runs the endpoint, request storage, third-party routing and whether a router adds another log. |
+| Google Cloud Run GPU, [Compute Engine G4](https://cloud.google.com/products/compute/pricing/accelerator-optimized), Modal, [Runpod](https://www.runpod.io/pricing), [Vast.ai](https://vast.ai/) | A specific checkpoint or runtime needs custom GPU capacity. | Measure time to first token, sustained decode, idle billing and storage. Use public data on unverified hosts. |
+| [Conventional hosts](../remote-execution.md) including Google Compute Engine, [Lightsail](https://aws.amazon.com/lightsail/pricing/), Hetzner, DigitalOcean, OVHcloud and Scaleway | The application needs independent uptime. | Size for active memory, storage, backups and updates. Price inference separately. |
+
+**Defer Cloud Run GPU.** Google documents roughly [five seconds for GPU startup](https://cloud.google.com/run/docs/configuring/services/gpu).
+Loading weights and serving the first token takes additional time. With the
+minimum instance count set to zero, a GPU instance can remain
+[idle for up to ten minutes](https://cloud.google.com/run/docs/about-instance-autoscaling).
+[Instance billing](https://cloud.google.com/run/pricing) covers startup through
+termination, with a one-minute minimum per instance. Compare a full session
+including idle time against per-token pricing before provisioning anything.
+
 ### Serverless GPU and bring-your-own-model platforms
 
 These rent execution rather than merely exposing a fixed model catalogue.

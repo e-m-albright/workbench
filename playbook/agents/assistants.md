@@ -47,6 +47,16 @@ boundary. For a cloud assistant, expose only a narrowly scoped, authenticated
 interface. Keep credentials, raw records and the authority to commit changes
 local. Treat incoming suggestions as untrusted data pending review.
 
+**Client choice, 2026-12-14.** Start with [Open WebUI](https://docs.openwebui.com/getting-started/quick-start/)
+for a consistent browser interface across models. Keep the model server and
+terminal off the public network. Test a signed-in chat over a private connection,
+including streaming and reconnection. A separate web host can keep history
+available while a workstation sleeps, but local generation still needs the
+workstation. Require an explicit choice before sending a conversation to a
+[hosted model](models/inference.md#private-inference-away-from-the-workstation).
+Consider Hermes if a recurring task needs persistent execution and recovery
+across sessions. Evaluate terminal permissions separately from chat access.
+
 ### Hermes: model account and host are separate choices
 
 Hermes documents a [ChatGPT subscription sign-in through its OpenAI Codex provider](https://hermes-agent.nousresearch.com/compare/codex). This uses eligible account access, not a general OpenAI API credit. Its [native Gemini integration](https://hermes-agent.nousresearch.com/docs/guides/google-gemini) accepts a **personal Google AI Ultra** subscription, not Google AI Pro. The third-party app allowance is separate from Antigravity; Google Search grounding and server-side Deep Research are not included through plan sign-in. Hermes says this route uses Gemini API **Unpaid Services** terms, including logging for model improvement and human review. A billing-enabled API project is a different route with different terms. A local Hermes install does not make cloud inference private.
