@@ -19,6 +19,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Reject outside proposals before checkout
+        if: >-
+          github.event.pull_request.head.repo.id != github.event.repository.id ||
+          (github.event.pull_request.user.id != github.event.repository.owner.id &&
+          github.event.pull_request.user.id != 49699333)
+        run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -148,6 +154,8 @@ jobs:
         run: just audit
 
   gitleaks:
+    needs: dependency-review
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.dependency-review.result == 'success') }}
     name: Secret scan
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -155,6 +163,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # full history — the whole point of this scan
+          persist-credentials: false
 
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:

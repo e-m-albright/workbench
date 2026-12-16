@@ -36,8 +36,14 @@ def test_pr_dependency_review_is_unprivileged_and_precedes_installation():
     jobs = workflow["jobs"]
     guard = jobs["dependency-review"]
     assert not guard.get("permissions")
-    assert len(guard["steps"]) == 2
-    checkout, review = guard["steps"]
+    origin, checkout, review = guard["steps"]
+    assert origin["run"] == "exit 1"
+    assert "github.event.pull_request.head.repo.id != github.event.repository.id" in origin["if"]
+    assert "github.event.pull_request.user.id != github.event.repository.owner.id" in origin["if"]
+    assert "github.event.pull_request.user.id != 49699333" in origin["if"]
+    assert jobs["gitleaks"]["steps"][0]["with"]["persist-credentials"] is False
+    assert jobs["gitleaks"]["needs"] == "dependency-review"
+    assert "needs.dependency-review.result == 'success'" in jobs["gitleaks"]["if"]
     assert checkout["with"]["persist-credentials"] is False
     assert re.fullmatch(r"actions/dependency-review-action@[0-9a-f]{40}", review["uses"])
     assert review["with"]["fail-on-severity"] == "low"
