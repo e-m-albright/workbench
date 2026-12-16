@@ -9,6 +9,45 @@ from pathlib import Path
 import yaml
 
 
+def test_dependency_proposals_cover_all_lockfiles_and_keep_runtime_separate():
+    root = Path(__file__).resolve().parents[1]
+    updates = yaml.safe_load((root / ".github/dependabot.yml").read_text())["updates"]
+    expected = {
+        ("github-actions", "/"),
+        ("uv", "/"),
+        ("npm", "/"),
+        ("npm", "/agents/shared/sandbox"),
+    }
+    assert {(u["package-ecosystem"], u["directory"]) for u in updates} == expected
+    for update in updates:
+        assert update["schedule"]["interval"] == "weekly"
+        assert update["cooldown"]["default-days"] >= 7
+        assert "ignore" not in update
+        for group in update.get("groups", {}).values():
+            assert update["directory"] == "/"
+            assert group["dependency-type"] == "development"
+            assert group["update-types"] == ["patch"]
+
+
+def test_pr_dependency_review_is_unprivileged_and_precedes_installation():
+    root = Path(__file__).resolve().parents[1]
+    workflow = yaml.safe_load((root / ".github/workflows/ci.yml").read_text())
+    assert workflow["permissions"] == {"contents": "read"}
+    jobs = workflow["jobs"]
+    guard = jobs["dependency-review"]
+    assert not guard.get("permissions")
+    assert len(guard["steps"]) == 2
+    checkout, review = guard["steps"]
+    assert checkout["with"]["persist-credentials"] is False
+    assert re.fullmatch(r"actions/dependency-review-action@[0-9a-f]{40}", review["uses"])
+    assert review["with"]["fail-on-severity"] == "low"
+    assert review["with"]["fail-on-scopes"] == "runtime, development, unknown"
+    for job in ("check", "audit", "native-canary"):
+        assert jobs[job]["needs"] == "dependency-review"
+        assert "needs.dependency-review.result == 'success'" in jobs[job]["if"]
+        assert jobs[job]["steps"][0]["with"]["persist-credentials"] is False
+
+
 def test_development_toolchain_uses_node_and_pnpm():
     root = Path(__file__).resolve().parents[1]
     package = json.loads((root / "package.json").read_text())

@@ -1,10 +1,50 @@
-# Keep the SHA-pinned actions in .github/workflows moving without hand-edits.
+# The cooldown applies to version proposals. Security fixes have their own schedule.
 version: 2
 updates:
   - package-ecosystem: github-actions
+    directory: /
+    cooldown:
+      default-days: 7
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Los_Angeles
+  - package-ecosystem: uv
     directory: /
     schedule:
       interval: weekly
       day: monday
       time: "09:00"
       timezone: America/Los_Angeles
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 2
+    groups:
+      python-tooling:
+        dependency-type: development
+        update-types: [patch]
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Los_Angeles
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 2
+    groups:
+      node-tooling:
+        dependency-type: development
+        update-types: [patch]
+  - package-ecosystem: npm
+    directory: /agents/shared/sandbox
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Los_Angeles
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1

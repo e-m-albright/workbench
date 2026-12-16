@@ -177,6 +177,19 @@ reintroduction. Retirement reasons live with `RETIRED_SKILLS` in
 
 ## Daily Workflows
 
+### Dependency maintenance
+
+[Dependabot](.github/dependabot.yml) checks the Python, pnpm, sandbox npm
+and Actions dependencies on Mondays. Routine versions wait seven days.
+Development patches can share a proposal within an ecosystem. The sandbox
+has its own queue. Security updates remain eligible immediately.
+
+On pull requests, [CI](.github/workflows/ci.yml) checks the GitHub dependency
+diff for known vulnerabilities before installing development dependencies.
+The full audits still inspect the locked environments. A green result says
+nothing about undisclosed malware or changes outside the dependency graph.
+Review unexpected lockfile changes and new install hooks before merging.
+
 ### Clean repository workspaces
 
 Use the [cleanup skill](agents/skills/cleanup/SKILL.md) to review and integrate
