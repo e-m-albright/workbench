@@ -30,6 +30,8 @@ jobs:
 
   check:
     needs: dependency-review
+    outputs:
+      format_result: ${{ steps.format.outcome }}
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.dependency-review.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -55,8 +57,39 @@ jobs:
       - name: Install Pi so typecheck-pi runs instead of skipping
         # Pinned so CI is deterministic; bump alongside the host install.
         run: npm install -g @earendil-works/pi-coding-agent@1.6.1
+      - name: Identify Python format failures for review
+        id: format
+        if: github.event_name == 'pull_request'
+        run: just fmt --check
       - name: Deterministic quality gate
         run: just check
+
+  suggest-repair:
+    needs: [check, dependency-review, gitleaks]
+    if: >-
+      ${{ failure() && !cancelled() && github.event_name == 'pull_request'
+        && needs.check.result == 'failure' && needs.check.outputs.format_result == 'failure'
+        && needs.dependency-review.result == 'success'
+        && needs.gitleaks.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Propose a format repair without running the proposed source
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags --no-recurse-submodules --depth=2 origin "refs/pull/$PR_NUMBER/merge"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          uv run --locked --only-group dev python -I scripts/repair.py "$BASE_SHA" "$PR_SHA" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
 
   native-canary:
     needs: dependency-review
