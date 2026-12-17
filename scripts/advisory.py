@@ -146,6 +146,26 @@ def ci(number, base, head):
             for r in rows
         )
     )
+    # A suite identifies the app's checks on a revision. Bind each one to
+    # the actual jobs of this workflow attempt, independent of API ordering.
+    check_root = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/check-runs/"
+    links = {r["name"]: r["url"] for r in rows}
+    attempt = github(f"/actions/runs/{run['id']}/attempts/1/jobs?per_page=10")
+    jobs = attempt["jobs"]
+    require(
+        attempt["total_count"] == len(jobs) == len(CHECKS)
+        and all(type(r["id"]) is int and r["url"] == f"{check_root}{r['id']}" for r in rows)
+        and len(set(links.values())) == len(CHECKS)
+        and {j["name"]: j["conclusion"] for j in jobs} == CHECKS
+        and all(
+            j["run_id"] == run["id"]
+            and j["run_attempt"] == 1
+            and j["head_sha"] == head
+            and j["status"] == "completed"
+            and j["check_run_url"] == links[j["name"]]
+            for j in jobs
+        )
+    )
     return run["id"]
 
 

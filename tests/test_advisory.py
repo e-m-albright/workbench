@@ -87,6 +87,21 @@ def api(pilot, monkeypatch):
             "suggest-repair",
         ]
     ]
+    jobs = []
+    for index, check in enumerate(checks, 100):
+        check["id"] = index
+        check["url"] = f"https://api.github.com/repos/octocat/hello-world/check-runs/{index}"
+        jobs.append(
+            {
+                "run_id": run["id"],
+                "run_attempt": 1,
+                "name": check["name"],
+                "head_sha": HEAD,
+                "check_run_url": check["url"],
+                "status": "completed",
+                "conclusion": check["conclusion"],
+            }
+        )
     responses = {
         "/git/ref/heads/main": {"object": {"sha": BASE}},
         "/pulls/7": pr,
@@ -99,6 +114,10 @@ def api(pilot, monkeypatch):
             "total_count": 6,
             "check_runs": checks,
         },
+        "/actions/runs/12/attempts/1/jobs?per_page=10": {
+            "total_count": 6,
+            "jobs": jobs[::-1],
+        },
     }
     monkeypatch.setattr(pilot, "github", responses.__getitem__)
     return pr, commit, run, checks
@@ -109,6 +128,34 @@ def test_default_is_unpaid_and_never_implies_approval(pilot, api, monkeypatch):
     summary = pilot.review("7", False)
     assert HEAD in summary and BASE in summary and "2.6.9" in summary
     assert "Hold" in summary and "untrusted" not in summary
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda jobs: jobs[0].update(run_id=99),
+        lambda jobs: jobs[0].update(run_attempt=2),
+        lambda jobs: jobs[0].update(head_sha="c" * 40),
+        lambda jobs: jobs[0].update(check_run_url=jobs[1]["check_run_url"]),
+        lambda jobs: jobs[0].update(conclusion="failure"),
+        lambda jobs: jobs[0].update(status="queued"),
+        lambda jobs: jobs[0].update(name="unrelated"),
+        lambda jobs: jobs.pop(),
+    ],
+)
+def test_green_suite_must_match_first_attempt_jobs(pilot, api, change, monkeypatch):
+    jobs = pilot.github("/actions/runs/12/attempts/1/jobs?per_page=10")["jobs"]
+    change(jobs)
+    monkeypatch.setattr(pilot, "advise", lambda _: pytest.fail("unexpected model call"))
+    with pytest.raises(ValueError):
+        pilot.review("7", True)
+
+
+def test_missing_check_links_do_not_bind_jobs(pilot, api):
+    jobs = pilot.github("/actions/runs/12/attempts/1/jobs?per_page=10")["jobs"]
+    jobs[-1]["check_run_url"] = api[3][0]["url"] = None
+    with pytest.raises(ValueError):
+        pilot.ci("7", BASE, HEAD)
 
 
 @pytest.mark.parametrize(
