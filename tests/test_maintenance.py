@@ -191,6 +191,35 @@ def test_exact_merge_only_when_unchanged(gate, state, monkeypatch):
     assert len(calls) == 1
 
 
+@pytest.mark.parametrize("provider", ["openai", "gemini"])
+def test_review_explicitly_requests_json_in_the_trusted_prompt(gate, monkeypatch, provider):
+    requests = []
+
+    def request(host, path, key, payload):
+        requests.append(payload)
+        return {
+            "model": "demo",
+            "choices": [
+                {
+                    "finish_reason": "stop",
+                    "message": {"role": "assistant", "content": '{"risk":"clear"}'},
+                }
+            ],
+        }
+
+    monkeypatch.setattr(gate["api"], "request", request)
+    monkeypatch.setenv(provider.upper() + "_MODEL", "demo")
+    monkeypatch.setenv(provider.upper() + "_API_KEY", "fixture")
+    facts = {"to": "1.2.3"}
+    gate["critique"](provider, facts)
+    (payload,) = requests
+    assert payload["response_format"] == {"type": "json_object"}
+    system, evidence = payload["messages"]
+    assert system["role"] == "system" and "JSON" in system["content"]
+    assert evidence == {"role": "user", "content": json.dumps(facts, sort_keys=True)}
+    assert "tools" not in payload
+
+
 @pytest.mark.parametrize("result", ["hold", "unsure", 'clear","patch":"do something', None])
 def test_advisory_cannot_expand_authority(gate, monkeypatch, result):
     def request(host, path, key, payload):
