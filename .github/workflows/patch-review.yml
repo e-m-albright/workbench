@@ -1,0 +1,102 @@
+name: Development patch review
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  checks: read
+  pull-requests: read
+  issues: read
+
+concurrency:
+  group: development-patch-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+env:
+  PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+  TRIGGER_ID: ${{ github.event.workflow_run.id }}
+  STAGE: ${{ vars.MAINTENANCE_STAGE || 'shadow' }}
+
+jobs:
+  prove:
+    if: >-
+      github.repository_id == '1301838732' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.workflow_id == 314057458 &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id &&
+      github.event.workflow_run.actor.id == 49699333 &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.run_attempt == 1 &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/npm_and_yarn/node-tooling-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    outputs:
+      head: ${{ steps.verify.outputs.head }}
+      issued: ${{ steps.verify.outputs.issued }}
+    steps:
+      - &trusted
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/advisory.py
+            scripts/maintenance.py
+            scripts/biome_proof.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26.12.1
+          package-manager-cache: false
+      - id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -IB scripts/maintenance.py prove >> "$GITHUB_STEP_SUMMARY"
+
+  critique:
+    needs: prove
+    if: >-
+      github.run_attempt == '1' && needs.prove.result == 'success' &&
+      (vars.MAINTENANCE_STAGE == 'review' || vars.MAINTENANCE_STAGE == 'merge')
+    environment:
+      name: maintenance-review
+      deployment: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - *trusted
+      - env:
+          PROOF_TIME: ${{ needs.prove.outputs.issued }}
+          VERIFIED_HEAD: ${{ needs.prove.outputs.head }}
+          OPENAI_API_KEY: ${{ secrets.MAINTENANCE_OPENAI_KEY }}
+          GEMINI_API_KEY: ${{ secrets.MAINTENANCE_GEMINI_KEY }}
+          OPENAI_MODEL: ${{ vars.MAINTENANCE_OPENAI_MODEL }}
+          GEMINI_MODEL: ${{ vars.MAINTENANCE_GEMINI_MODEL }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -IB scripts/maintenance.py critique >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    needs: [prove, critique]
+    if: >-
+      github.run_attempt == '1' && vars.MAINTENANCE_STAGE == 'merge' &&
+      needs.prove.result == 'success' && needs.critique.result == 'success'
+    permissions:
+      contents: write
+      actions: read
+      checks: read
+      pull-requests: read
+      issues: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - *trusted
+      - env:
+          PROOF_TIME: ${{ needs.prove.outputs.issued }}
+          VERIFIED_HEAD: ${{ needs.prove.outputs.head }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -IB scripts/maintenance.py publish >> "$GITHUB_STEP_SUMMARY"
