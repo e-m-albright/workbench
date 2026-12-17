@@ -21,6 +21,7 @@ checked out, installed or executed. The script requires all of the following.
 - One completed first attempt by the known CI workflow. Five named checks
   must have succeeded, with only the optional repair job skipped. Each check
   must come from GitHub Actions in the matching suite on the reviewed head.
+  Its URL must match the corresponding job in the first attempt of that exact run.
   Changed workflow IDs or check names require a review of this policy.
 
 Partial evidence, a stale base, a changed head or a failed request stops the
