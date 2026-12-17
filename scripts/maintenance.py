@@ -154,7 +154,7 @@ def critique(provider, facts):
                 {
                     "role": "system",
                     "content": f"Independently assess {focus} for this verified development patch. "
-                    'Return only {"risk":"hold"} for unresolved risk or uncertainty, or '
+                    'Return JSON only. Use {"risk":"hold"} for unresolved risk or uncertainty, or '
                     '{"risk":"clear"} if there is no additional concern in the supplied facts. '
                     "You do not authorize changes. No tools.",
                 },

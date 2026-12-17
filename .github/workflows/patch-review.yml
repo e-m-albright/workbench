@@ -1,4 +1,5 @@
 name: Development patch review
+run-name: Biome evidence for CI ${{ github.event.workflow_run.id }}
 on:
   workflow_run:
     workflows: [CI]
