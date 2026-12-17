@@ -78,3 +78,23 @@ The review setting adds two independent, tool-free critiques of fixed evidence. 
 Disable the workflow and cancel pending jobs before emergency revocation. Switching the variable alone may leave an already queued run active. Check GitHub for the actual merge outcome before taking further action. Token pushes can suppress push workflows. Check main independently and explicitly verify downstream delivery for any future publisher. Security fixes, runtime, workflow, permission, feature changes and broad code repairs are outside this merge policy. Do not relax evidence to clear a backlog.
 
 See [workflow_run isolation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run), [merge semantics](https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request) and [workflow trigger behavior](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
+
+## Ruff lockfile review
+
+[Ruff patch evidence](../../.github/workflows/ruff-review.yml) runs on trusted
+main after successful first-attempt CI for a separate Dependabot Ruff patch.
+Routine uv proposals wait 14 days. Security updates follow their own schedule.
+The job checks the signed commit, both complete root trees and all five
+required checks. It reads proposed files as data and never installs them.
+
+The [verifier](../../scripts/ruff_proof.py) reconstructs the next patch from
+[PyPI release metadata](https://docs.pypi.org/api/json/#get-a-release).
+Every file must be at least 14 days old. The wheel targets must match the
+previous release, allowing reordered platform tags within a filename.
+Each proposed filename, URL, hash, size and timestamp must match the
+reconstruction exactly. A reported vulnerability, yanked file, manifest
+change, skipped version or changed revision holds the proposal.
+
+Read the Actions summary for the evidence or the step that held it.
+A match leaves publisher identity and the safety of the binaries unresolved.
+The job has read-only permissions, no model keys and no merge step.
