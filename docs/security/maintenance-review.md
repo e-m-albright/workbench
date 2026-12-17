@@ -55,3 +55,21 @@ request uses billed input tokens and up to 80 completion tokens. Each fresh
 dispatch can incur a separate charge. [Standard hosted runner
 minutes](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 are free on this public repository. The run and its summary are public.
+
+## Automated development patch policy
+
+[Development patch review](../../.github/workflows/patch-review.yml) is independent of the manual advisory. In its default shadow mode it starts after a successful first CI run on a local Dependabot node-tooling proposal. GitHub uses trusted main for the workflow. Review, attestations, and publication never check out candidate code, consume build outputs or restore caches. The ordinary pull request CI process does execute proposed dependencies. Keep its credentials and network authority separate.
+
+The proof binds the pull request to a signed, single-parent GitHub bot commit against current main, an exact CI run and suite, the five required jobs and a skipped repair job. It checks the strict branch rule and rejects unknown labels, requested reviews, objections and discussion other than bounded owner rebase commands. Missing evidence stops the run.
+
+Only a one-step development patch for Biome qualifies. All root entries must be identical except the two regular dependency files. The [verifier](../../scripts/biome_proof.py) reconstructs both files byte for byte. It verifies eleven registry digests against signed provenance, source repository, release workflow, transparency evidence, version, dependency graph, install metadata, minimum fourteen-day age and public npm advisories. Use official Node 26 with npm's bundled Sigstore verifier and isolated trust metadata. The proof expires after thirty minutes. The job never downloads or installs a proposed tarball. A trusted upstream build can still be compromised. An empty advisory result only covers published findings.
+
+### Operating modes
+
+Keep MAINTENANCE_STAGE unset for shadow. Before enabling paid review, restrict the maintenance-review environment to main, verify repository and ruleset ownership, require the five GitHub Actions checks on current main, and confirm only the owner can bypass. Set separate MAINTENANCE_OPENAI_KEY and MAINTENANCE_GEMINI_KEY environment secrets. Configure exact returning model IDs with MAINTENANCE_OPENAI_MODEL and MAINTENANCE_GEMINI_MODEL. Verify each response shape on fictional data first. Use provider-side spending controls. Never reuse an interactive credential.
+
+The review setting adds two independent, tool-free critiques of fixed evidence. Each provider receives at most one request per run. Models provide advisory concerns only. The proof, review results, strict branch rules and final revision check are all required. Any uncertainty stops the run. The merge setting enables a separate job with a short-lived repository contents token. It can request an exact-head squash. GitHub enforces branch freshness. A write token has broader powers than that request, so changes to trusted main remain sensitive. Do not grant bypass to the workflow. Neither model has that token.
+
+Disable the workflow and cancel pending jobs before emergency revocation. Switching the variable alone may leave an already queued run active. Check GitHub for the actual merge outcome before taking further action. Token pushes can suppress push workflows. Check main independently and explicitly verify downstream delivery for any future publisher. Security fixes, runtime, workflow, permission, feature changes and broad code repairs are outside this merge policy. Do not relax evidence to clear a backlog.
+
+See [workflow_run isolation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run), [merge semantics](https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request) and [workflow trigger behavior](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
