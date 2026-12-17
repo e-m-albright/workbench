@@ -3,6 +3,7 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
+    branches: ['dependabot/npm_and_yarn/biome-patch-*']
 
 permissions:
   actions: read
@@ -32,7 +33,7 @@ jobs:
       github.event.workflow_run.actor.id == 49699333 &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.run_attempt == 1 &&
-      startsWith(github.event.workflow_run.head_branch, 'dependabot/npm_and_yarn/node-tooling-')
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/npm_and_yarn/biome-patch-')
     runs-on: ubuntu-24.04
     timeout-minutes: 9
     outputs:

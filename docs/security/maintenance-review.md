@@ -58,7 +58,11 @@ are free on this public repository. The run and its summary are public.
 
 ## Automated development patch policy
 
-[Development patch review](../../.github/workflows/patch-review.yml) is independent of the manual advisory. In its default shadow mode it starts after a successful first CI run on a local Dependabot node-tooling proposal. GitHub uses trusted main for the workflow. Review, attestations, and publication never check out candidate code, consume build outputs or restore caches. The ordinary pull request CI process does execute proposed dependencies. Keep its credentials and network authority separate.
+[Development patch review](../../.github/workflows/patch-review.yml) is independent of the manual advisory. In its default shadow mode it starts after a successful first CI run on a local Dependabot biome-patch proposal. Dependabot groups only the Biome development dependency there so other tooling updates cannot contaminate the two-file proof. A version jump of more than one patch still requires separate review. GitHub uses trusted main for the workflow. Review, attestations, and publication never check out candidate code, consume build outputs or restore caches. The ordinary pull request CI process does execute proposed dependencies. Keep its credentials and network authority separate.
+
+Only CI completions for `dependabot/npm_and_yarn/biome-patch-*` can start
+the workflow. A skipped job supplies no evidence. A held review reports
+the failed stage using fixed text and omits remote error messages.
 
 The proof binds the pull request to a signed, single-parent GitHub bot commit against current main, an exact CI run and suite, the five required jobs and a skipped repair job. It checks the strict branch rule and rejects unknown labels, requested reviews, objections and discussion other than bounded owner rebase commands. Missing evidence stops the run.
 
