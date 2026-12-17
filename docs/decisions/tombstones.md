@@ -10,6 +10,7 @@ This file covers decisions with no Workbench code off-switch and cross-repositor
 
 | Default | Decision and reason | Revisit when |
 | --- | --- | --- |
+| Universal report template | A fixed layout dictated how unrelated reports were written and delivered. Let the reader and the material determine the format. | Revisit if a recurring document has specific, shared reading needs. |
 | Deno in maintained tooling | Retired following the announced runtime maintenance horizon and Deploy wind-down. The owner authorized removal from maintained applications and host tooling on 2026-10-12; experimental prototypes are excluded. The [runtime exploration](../../playbook/languages/typescript/runtimes.md) owns the evidence and alternatives. | A credible successor establishes continuing releases, security response, and dependency compatibility. |
 
 On 2026-10-14, the owner ended the Bun adoption trial and restored Node LTS,
