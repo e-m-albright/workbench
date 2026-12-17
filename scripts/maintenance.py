@@ -122,18 +122,22 @@ def blob(sha):
 
 
 def source_pair(base, head):
+    return checked_files(base, head, FILES, FILES)
+
+
+def checked_files(base, head, files, changed):
     # Compare entire root trees. Unchanged subtree IDs cover all nested paths.
     trees = []
     for sha in (base, head):
         obj = api.github(f"/git/trees/{sha}")
         rows = {item["path"]: item for item in obj["tree"]}
         require(obj["truncated"] is False and len(rows) == len(obj["tree"]))
-        require(all(rows[k]["type"] == "blob" and rows[k]["mode"] == "100644" for k in FILES))
+        require(all(rows[k]["type"] == "blob" and rows[k]["mode"] == "100644" for k in files))
         trees.append(rows)
     original, proposed = trees
     require(original.keys() == proposed.keys())
-    require({key for key in original if original[key] != proposed[key]} == FILES)
-    return tuple({k: blob(t[k]["sha"]) for k in FILES} for t in trees)
+    require({key for key in original if original[key] != proposed[key]} == changed)
+    return tuple({k: blob(t[k]["sha"]) for k in files} for t in trees)
 
 
 def critique(provider, facts):

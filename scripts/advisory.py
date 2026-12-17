@@ -80,7 +80,7 @@ def revision(number):
     return base, head["sha"]
 
 
-def patch(base, head):
+def signed_commit(base, head):
     commit = github(f"/commits/{head}")
     verification = commit["commit"]["verification"]
     (parent,) = commit["parents"]
@@ -92,6 +92,11 @@ def patch(base, head):
         and verification["verified"] is True
         and verification["reason"] == "valid"
     )
+    return commit
+
+
+def patch(base, head):
+    commit = signed_commit(base, head)
     manifest, lock = sorted(commit["files"], key=lambda f: f["filename"])
     require(
         manifest["filename"] == "package.json"
