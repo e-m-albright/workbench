@@ -60,6 +60,10 @@ are free on this public repository. The run and its summary are public.
 
 [Development patch review](../../.github/workflows/patch-review.yml) is independent of the manual advisory. In its default shadow mode it starts after a successful first CI run on a local Dependabot biome-patch proposal. Dependabot groups only the Biome development dependency there so other tooling updates cannot contaminate the two-file proof. A version jump of more than one patch still requires separate review. GitHub uses trusted main for the workflow. Review, attestations, and publication never check out candidate code, consume build outputs or restore caches. The ordinary pull request CI process does execute proposed dependencies. Keep its credentials and network authority separate.
 
+Only CI completions for `dependabot/npm_and_yarn/biome-patch-*` can start
+the workflow. A skipped job supplies no evidence. A held review reports
+the failed stage using fixed text and omits remote error messages.
+
 The proof binds the pull request to a signed, single-parent GitHub bot commit against current main, an exact CI run and suite, the five required jobs and a skipped repair job. It checks the strict branch rule and rejects unknown labels, requested reviews, objections and discussion other than bounded owner rebase commands. Missing evidence stops the run.
 
 Only a one-step development patch for Biome qualifies. All root entries must be identical except the two regular dependency files. The [verifier](../../scripts/biome_proof.py) reconstructs both files byte for byte. It verifies eleven registry digests against signed provenance, source repository, release workflow, transparency evidence, version, dependency graph, install metadata, minimum fourteen-day age and public npm advisories. Use official Node 26 with npm's bundled Sigstore verifier and isolated trust metadata. The proof expires after thirty minutes. The job never downloads or installs a proposed tarball. A trusted upstream build can still be compromised. An empty advisory result only covers published findings.

@@ -7,7 +7,7 @@ import json
 import os
 import re
 import sys
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 from time import time
 
@@ -28,6 +28,20 @@ PROVIDERS = {
 }
 
 
+class HoldError(ValueError):
+    """Only a fixed, locally defined reason may reach a public job summary."""
+
+
+@contextmanager
+def checking(reason):
+    try:
+        yield
+    except HoldError:
+        raise
+    except Exception:
+        raise HoldError(reason) from None
+
+
 def evidence(number):
     env = os.environ
     require(
@@ -37,11 +51,22 @@ def evidence(number):
         and env["GITHUB_RUN_ATTEMPT"] == "1"
         and env["GITHUB_REF"] == "refs/heads/main"
     )
-    base, head = api.revision(number)
-    require(base == env["GITHUB_SHA"])
-    api.patch(base, head)
-    run = api.ci(number, base, head)
-    require(str(run) == env["TRIGGER_ID"])
+    with checking("Check the proposal revision and whether main has advanced."):
+        base, head = api.revision(number)
+        require(base == env["GITHUB_SHA"])
+    with checking("Verify the bot signature, parent and single-patch manifest change."):
+        api.patch(base, head)
+    with checking("Check the first CI run and required checks for this revision."):
+        run = api.ci(number, base, head)
+        require(str(run) == env["TRIGGER_ID"])
+    with checking("Verify strict branch protection and required check sources."):
+        branch_rules()
+    with checking("Check proposal group, mergeability, labels and outstanding discussion."):
+        proposal(number, base, head)
+    return base, head, run
+
+
+def branch_rules():
     rules = api.github("/rules/branches/main")
     expected = {n for n, v in api.CHECKS.items() if v == "success"}
     require(
@@ -57,9 +82,13 @@ def evidence(number):
             for r in rules
         )
     )
+
+
+def proposal(number, base, head):
     pr = api.github(f"/pulls/{number}")
     require(
         pr["head"]["sha"] == head
+        and re.fullmatch(r"dependabot/npm_and_yarn/biome-patch-[a-z0-9-]+", pr["head"]["ref"])
         and pr["base"]["sha"] == base
         and pr["mergeable"] is True
         and pr["mergeable_state"] == "clean"
@@ -80,7 +109,6 @@ def evidence(number):
                 c["user"]["id"] == 5209147 and c["body"] == "@dependabot rebase" for c in comments
             )
         )
-    return base, head, run
 
 
 def blob(sha):
@@ -184,7 +212,8 @@ def publish(number):
     require(os.environ["STAGE"] == "merge")
     _, head, _ = evidence(number)
     require_recent_proof(head)
-    merge(number, head)
+    with checking("Merge outcome uncertain. Verify the exact revision on GitHub before retrying."):
+        merge(number, head)
 
 
 def review(number, phase):
@@ -198,7 +227,10 @@ def review(number, phase):
         import biome_proof
 
         started = int(time())
-        facts = biome_proof.verify(*source_pair(base, head))
+        with checking("Check changed paths, file modes and blob integrity."):
+            pair = source_pair(base, head)
+        with checking("Check package age, provenance, lockfile reconstruction and advisories."):
+            facts = biome_proof.verify(*pair)
         require(
             facts["lock_contents_and_publisher_verified"] is True
             and facts["artifact_count"] == 11
@@ -228,15 +260,22 @@ def review(number, phase):
     )
     for provider in PROVIDERS:
         require_recent_proof(head)
-        critique(provider, facts)
+        with checking("An independent reviewer did not clear the update."):
+            critique(provider, facts)
         require(evidence(number) == stamp)
 
 
-if __name__ == "__main__":
+def main(phase):
     try:
-        review(os.environ["PR_NUMBER"], sys.argv[1])
+        review(os.environ["PR_NUMBER"], phase)
+    except HoldError as exc:
+        print(f"Held. {exc}")
+        return 1
     except Exception:
-        # Never display responses from APIs or retry a potentially completed write.
-        sys.exit(
-            "Held. Check current PR, required rules, evidence and provider status before retry."
-        )
+        print("Held. Check trigger, configuration and proof expiry.")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1]))

@@ -46,7 +46,7 @@ def state(gate, monkeypatch):
         }
     ]
     pr = {
-        "head": {"sha": HEAD},
+        "head": {"sha": HEAD, "ref": "dependabot/npm_and_yarn/biome-patch-abc1234567"},
         "base": {"sha": BASE},
         "mergeable": True,
         "mergeable_state": "clean",
@@ -72,6 +72,30 @@ def state(gate, monkeypatch):
 
 def test_exact_evidence(gate, state):
     assert gate["evidence"]("7") == (BASE, HEAD, 27)
+
+
+@pytest.mark.parametrize("branch", ["node-tooling-123", "biome-patch-", "biome-patch-a/foo"])
+def test_other_groups_never_qualify_even_if_trigger_changes(gate, state, branch):
+    state["/pulls/7"]["head"]["ref"] = "dependabot/npm_and_yarn/" + branch
+    with pytest.raises(ValueError, match="proposal"):
+        gate["evidence"]("7")
+
+
+@pytest.mark.parametrize(
+    ("stage", "operation"),
+    [("revision", "revision"), ("checks", "ci"), ("manifest", "patch")],
+)
+def test_shadow_summary_identifies_holds_without_untrusted_output(
+    gate, state, stage, operation, monkeypatch, capsys
+):
+    def invalid(*args):
+        raise ValueError("Untrusted PR text")
+
+    monkeypatch.setattr(gate["api"], operation, invalid)
+    assert gate["main"]("prove") == 1
+    out, err = capsys.readouterr()
+    assert "Held" in out and stage in out
+    assert "Untrusted" not in out + err
 
 
 @pytest.mark.parametrize(
@@ -191,6 +215,7 @@ def test_advisory_cannot_expand_authority(gate, monkeypatch, result):
 def test_only_publisher_has_write_and_no_model_secrets():
     flow = yaml.safe_load((ROOT / ".github/workflows/patch-review.yml").read_text())
     assert list(flow[True]) == ["workflow_run"]
+    assert flow[True]["workflow_run"]["branches"] == ["dependabot/npm_and_yarn/biome-patch-*"]
     assert set(flow["permissions"].values()) == {"read"}
     for name, job in flow["jobs"].items():
         assert ("write" in job.get("permissions", {}).values()) == (name == "publish")

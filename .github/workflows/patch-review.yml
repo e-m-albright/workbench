@@ -3,6 +3,7 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
+    branches: ['dependabot/npm_and_yarn/biome-patch-*']
 
 permissions:
   actions: read
