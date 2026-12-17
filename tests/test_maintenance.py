@@ -288,3 +288,10 @@ def test_expired_or_invalid_package_proof_cannot_reach_publish(gate, state, monk
     monkeypatch.setitem(gate, "merge", lambda *args: pytest.fail("expired"))
     with pytest.raises(ValueError):
         gate["publish"]("7")
+
+
+@pytest.mark.parametrize(("path", "label"), [("patch-review", "Biome"), ("ruff-review", "Ruff")])
+def test_report_identifies_the_exact_trigger_without_proposal_text(path, label):
+    workflow = Path(__file__).parents[1] / ".github/workflows" / f"{path}.yml"
+    flow = yaml.safe_load(workflow.read_text())
+    assert flow["run-name"] == label + " evidence for CI ${{ github.event.workflow_run.id }}"

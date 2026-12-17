@@ -1,4 +1,5 @@
 name: Ruff patch evidence
+run-name: Ruff evidence for CI ${{ github.event.workflow_run.id }}
 on:
   workflow_run:
     workflows: [CI]
