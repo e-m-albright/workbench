@@ -29,6 +29,28 @@ def test_dependency_proposals_cover_all_lockfiles_and_keep_runtime_separate():
             assert group["update-types"] == ["patch"]
 
 
+def test_biome_review_only_receives_dedicated_patch_proposals():
+    github = Path(__file__).resolve().parents[1] / ".github"
+    updates = yaml.safe_load((github / "dependabot.yml").read_text())["updates"]
+    root = next(u for u in updates if u["package-ecosystem"] == "npm" and u["directory"] == "/")
+    assert root["cooldown"]["default-days"] >= 14
+    groups = root["groups"]
+    assert next(iter(groups)) == "biome-patch"
+    assert groups["biome-patch"] == {
+        "patterns": ["@biomejs/biome"],
+        "dependency-type": "development",
+        "update-types": ["patch"],
+    }
+    assert groups["node-tooling"]["exclude-patterns"] == ["@biomejs/biome"]
+    workflow = yaml.safe_load((github / "workflows/patch-review.yml").read_text())
+    trigger = workflow["jobs"]["prove"]["if"]
+    assert (
+        "startsWith(github.event.workflow_run.head_branch, 'dependabot/npm_and_yarn/biome-patch-')"
+        in trigger
+    )
+    assert "node-tooling-" not in trigger
+
+
 def test_pr_dependency_review_is_unprivileged_and_precedes_installation():
     root = Path(__file__).resolve().parents[1]
     workflow = yaml.safe_load((root / ".github/workflows/ci.yml").read_text())
