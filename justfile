@@ -140,11 +140,6 @@ typecheck-pi:
 
 # ── Documents ────────────────────────────────────────────────────────────────
 
-# Render the reusable long-form reading HTML template.
-[group('documents')]
-reading-template output='artifacts/reading-template':
-    bash agents/templates/documents/render-reading.sh "{{output}}"
-
 # Render the reusable Notes-style call-script HTML template.
 [group('documents')]
 call-script-template output='artifacts/call-script-template':
@@ -157,13 +152,9 @@ check-documents:
     set -euo pipefail
     output="$(mktemp -d)"
     trap 'find "$output" -depth -delete' EXIT
-    bash agents/templates/documents/render-reading.sh "$output/reading"
     bash agents/templates/documents/render-examples.sh "$output/call-script"
-    for document in "$output/reading/index.html" "$output/call-script/index.html"; do
-        test -s "$document"
-        grep -q '<!doctype html>' "$document"
-    done
-    grep -q 'class="table-wrap"' "$output/reading/index.html"
+    test -s "$output/call-script/index.html"
+    grep -q '<!doctype html>' "$output/call-script/index.html"
 
 # ── Dependencies ──────────────────────────────────────────────────────────────
 

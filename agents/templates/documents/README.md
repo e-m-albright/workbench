@@ -1,52 +1,6 @@
-# Document HTML templates
+# Call-script template
 
-Markdown remains canonical. These templates generate standalone HTML reading views for two distinct jobs:
-
-- `reading.html` presents reports, briefs, research, and other long-form documents with a decision path and an audit path.
-- `call-script.html` supports call scripts, interview preparation, meeting run sheets, and rehearsal guides used during a live conversation.
-
-## Reading template
-
-The reading template provides a restrained long-form foundation rather than a fixed report composition. It includes a responsive table of contents, readable prose measure, full-width evidence tables, light and dark color schemes, accessible horizontal table overflow, and print handling that opens disclosure sections without changing their saved screen state.
-
-Install Pandoc, then render the maintained neutral example:
-
-```bash
-just reading-template
-open artifacts/reading-template/index.html
-```
-
-To render another Markdown source:
-
-```bash
-bash agents/templates/documents/render-reading.sh path/to/output path/to/report.md
-```
-
-Use Pandoc metadata for the document frame:
-
-```yaml
----
-title: Service renewal decision
-subtitle: The recommendation and evidence in one reading view.
-updated: September 2026
-audience: Technical executive
-lang: en
----
-```
-
-The source may use ordinary Markdown tables and raw HTML `details` elements. Keep material-specific hierarchy and evidence geometry in the source; do not turn this foundation into a universal report schema.
-
-## Call-script template
-
-Use this template for conversation material that must be quickly retrieved while speaking. The design follows the established reading interface:
-
-- The same warm paper, raised surface, ink, rule, muted text, and blue accent tokens.
-- Native interface typography with a restrained reading serif for the subtitle.
-- Sharp ledger-style section rules rather than cards.
-- A sticky table of contents on the right at desktop sizes.
-- Collapsed sections that open only when selected.
-- The same compact uppercase labels and square header controls.
-- Matching light and dark themes.
+Use this template for material that needs to be easy to navigate during a conversation.
 
 The standalone HTML file is a generated view of the canonical Markdown.
 
@@ -102,4 +56,4 @@ Use these only when they improve retrieval during the conversation. The source m
 - Do not edit the generated HTML as a second copy.
 - In call scripts, keep every section collapsed by default and the table of contents on the right on desktop.
 - Keep each output standalone so it opens locally without a server or asset directory.
-- Use a different interface for a different job rather than expanding either template into a general document application.
+- Use a different interface for a different job rather than expanding this template into a general document application.
