@@ -24,11 +24,7 @@ project's approval record instead of accumulating competing version files.
 ## Deliverables
 
 Keep agent-facing instructions and canonical maintained sources in Markdown.
-For a longer owner-facing report, generate an HTML reading view from the same
-source, with a useful table of contents and collapsible detail. Use the
-[document-design skill](../../agents/skills/document-design/SKILL.md) and the
-maintained [document templates](../../agents/templates/documents/README.md)
-when they fit the job. Do not maintain duplicate prose in Markdown and HTML.
+Choose the format for the task. When a second format helps, generate it from the same source.
 
 Link the final artifact and state what was verified. Separate observed evidence
 from inference and leave unresolved decisions explicit. Copy paste-ready message

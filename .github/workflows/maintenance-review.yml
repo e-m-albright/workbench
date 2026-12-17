@@ -1,0 +1,49 @@
+name: Maintenance review
+
+on:
+  workflow_dispatch:
+    inputs:
+      number:
+        description: Workbench Dependabot PR number
+        type: number
+        required: true
+      advice:
+        description: Request one billed advisory opinion after verification
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+  pull-requests: read
+
+concurrency: maintenance-review
+
+jobs:
+  advisory:
+    if: >-
+      github.repository_id == '1301838732' &&
+      github.actor_id == github.event.repository.owner.id &&
+      github.actor == github.triggering_actor &&
+      github.run_attempt == '1' &&
+      github.ref == 'refs/heads/main'
+    environment:
+      name: maintenance-review
+      deployment: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/advisory.py
+          sparse-checkout-cone-mode: false
+      - name: Report missing evidence without approving the change
+        env:
+          PR_NUMBER: ${{ inputs.number }}
+          ADVICE: ${{ inputs.advice }}
+          GH_TOKEN: ${{ github.token }}
+          MAINTENANCE_OPENAI_KEY: ${{ inputs.advice && secrets.MAINTENANCE_OPENAI_KEY || '' }}
+        run: python3 -I -B scripts/advisory.py >> "$GITHUB_STEP_SUMMARY"
