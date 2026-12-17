@@ -47,7 +47,7 @@ model requests. It writes four artifacts:
   inspect the actual source for consequential interpretation.
 - `coverage.json` owns the disposition of each inventoried page.
 - `evidence.json` owns source identifiers, provenance and limitations.
-- `report.md` is the canonical prose source for the reading view.
+- `report.md` contains the report.
 
 The helper lives at `scripts/research.py` in the Workbench repository, not the
 deployed skill directory. This is an offline record-keeping utility, not an
@@ -124,11 +124,10 @@ documentation or use a retrieval date as evidence of novelty.
 The briefing should contain a short decision path, a dated change chronology,
 a category map, missing topics, skeptical interpretations, the five-repository
 shortlist, at most three immediate experiments, and explicit evidence limits.
-Allow a meaningful no-news result. Generate HTML from the canonical Markdown:
+Allow a meaningful no-news result. Check the report and evidence together.
 
 ```bash
 uv run --locked python scripts/research.py check artifacts/research/weekly
-bash agents/templates/documents/render-reading.sh artifacts/research/weekly artifacts/research/weekly/report.md
 ```
 
 The checker verifies records and references, not truth, citation entailment,

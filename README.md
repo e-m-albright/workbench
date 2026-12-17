@@ -190,6 +190,20 @@ The full audits still inspect the locked environments. A green result says
 nothing about undisclosed malware or changes outside the dependency graph.
 Review unexpected lockfile changes and new install hooks before merging.
 
+If a pull request fails the Python format check after dependency review and secret
+scanning pass, the read-only repair job looks for Python formatting fixes.
+It uses the base revision's Ruff configuration and checks the pull request
+revision before reading changed source blobs. It considers up to four modified
+regular files in `src/workbench`, each at most 128 KiB. The
+[repair script](scripts/repair.py) skips changes to the parsed syntax tree or
+comment text. It requires UTF-8, reruns the formatter in check mode, and
+withholds the patch if a reviewed file still fails Ruff lint. Suggestions
+are limited to 120 lines and 12,000 bytes.
+
+Review any proposed diff in the public run summary against the named commit.
+Line movement can still matter for diagnostics. No patch is committed or merged,
+and the original check stays red until the fix passes CI.
+
 ### Clean repository workspaces
 
 Use the [cleanup skill](agents/skills/cleanup/SKILL.md) to review and integrate

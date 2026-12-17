@@ -217,7 +217,9 @@ class WorkbenchTests(unittest.TestCase):
         self.assertIn("[deployment]", result.stdout)
 
     def test_sync_help_explains_targets_and_optional_installers(self) -> None:
-        result = self.run_cli("sync", "--help")
+        # Keep the choices column wide enough for the full list across Typer versions.
+        with patch.dict(os.environ, COLUMNS="120"):
+            result = self.run_cli("sync", "--help")
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("claude|codex|pi|antigravity|all", result.stdout)
@@ -240,11 +242,15 @@ class WorkbenchTests(unittest.TestCase):
                 self.assertNotIn("usage: workbench", result.stderr)
 
     def test_invalid_target_has_visual_contextual_error(self) -> None:
-        result = self.run_cli("sync", "other")
+        with patch.dict(os.environ, COLUMNS="66"):
+            result = self.run_cli("sync", "other")
 
         self.assertEqual(result.returncode, 2)
         self.assertIn("╭─ Error", result.stderr)
-        self.assertIn("is not one of 'claude', 'codex',", result.stderr)
+        message = " ".join(result.stderr.replace("│", " ").split())
+        self.assertIn(
+            "'other' is not one of 'claude', 'codex', 'pi', 'antigravity', 'all'", message
+        )
         self.assertIn("Usage: workbench sync [OPTIONS]", result.stderr)
         self.assertNotIn("usage: workbench", result.stderr)
 

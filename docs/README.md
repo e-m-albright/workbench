@@ -8,3 +8,6 @@ boundary and accepted limits. Experiments and decisions retain their own lifecyc
 Portable engineering guidance and technology research belong in the
 [playbook](../playbook/README.md). Keep current operating facts here and link to
 them from research instead of maintaining another configuration snapshot.
+
+[Maintenance review](security/maintenance-review.md) describes the optional
+read-only dependency assessment and its billing and trust boundaries.
