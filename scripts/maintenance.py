@@ -10,6 +10,7 @@ import sys
 from contextlib import closing, contextmanager
 from pathlib import Path
 from time import time
+from urllib.parse import urlencode
 
 # Only import adjacent files from the trusted main checkout, even under -I.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -230,9 +231,28 @@ def require_recent_proof(head):
     )
 
 
+def check_advisories(version):
+    """GitHub excludes malware unless it is explicitly requested."""
+    import biome_proof
+
+    require(re.fullmatch(r"[0-9]{1,4}(?:\.[0-9]{1,4}){2}", version))
+    packages = ",".join(f"{name}@{version}" for name in biome_proof.NAMES)
+    for kind in ("reviewed", "malware"):
+        query = urlencode({"ecosystem": "npm", "type": kind, "per_page": 1, "affects": packages})
+        with checking(f"GitHub {kind} advisory check unavailable."):
+            rows = api.request("api.github.com", "/advisories?" + query, os.environ["GH_TOKEN"])
+            require(isinstance(rows, list))
+        if rows:
+            raise HoldError(f"GitHub returned a {kind} advisory for this release.")
+
+
 def publish(number):
     require(os.environ["STAGE"] == "merge")
-    _, head, _ = evidence(number)
+    stamp = evidence(number)
+    base, head, _ = stamp
+    require_recent_proof(head)
+    check_advisories(api.patch(base, head)["to"])
+    require(evidence(number) == stamp)
     require_recent_proof(head)
     with checking("Merge outcome uncertain. Verify the exact revision on GitHub before retrying."):
         merge(number, head)
@@ -259,6 +279,7 @@ def review(number, phase):
             and facts["age_days_minimum"] >= 14
             and facts["advisory_count"] == 0
         )
+        check_advisories(facts["to"])
         require(evidence(number) == stamp)
         with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
             print(f"head={head}", file=output)

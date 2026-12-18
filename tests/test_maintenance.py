@@ -3,6 +3,7 @@
 import json
 import runpy
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import yaml
@@ -176,6 +177,8 @@ def test_no_changed_tree_except_two_regular_blobs(gate, monkeypatch):
 
 def test_exact_merge_only_when_unchanged(gate, state, monkeypatch):
     calls = []
+    monkeypatch.setenv("GH_TOKEN", "fixture")
+    monkeypatch.setattr(gate["api"], "request", lambda *args: [])
     monkeypatch.setitem(gate, "merge", lambda n, h: calls.append((n, h)))
     monkeypatch.setenv("STAGE", "merge")
     monkeypatch.setenv("VERIFIED_HEAD", HEAD)
@@ -418,3 +421,98 @@ def test_report_identifies_the_exact_trigger_without_proposal_text(path, label):
     workflow = Path(__file__).parents[1] / ".github/workflows" / f"{path}.yml"
     flow = yaml.safe_load(workflow.read_text())
     assert flow["run-name"] == label + " evidence for CI ${{ github.event.workflow_run.id }}"
+
+
+@pytest.mark.parametrize("phase", ["prove", "publish"])
+@pytest.mark.parametrize("problem", ["reviewed", "malware", "unavailable", "shape", "clean"])
+def test_github_advisory_lookup_covers_binaries_and_stops_publication(
+    gate, state, phase, problem, monkeypatch, tmp_path, capsys
+):
+    import biome_proof
+
+    output = tmp_path / "result"
+    monkeypatch.setenv("STAGE", "merge")
+    monkeypatch.setenv("VERIFIED_HEAD", HEAD)
+    monkeypatch.setenv("GH_TOKEN", "fixture")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setitem(gate, "source_pair", lambda *args: ({}, {}))
+    monkeypatch.setattr(
+        biome_proof,
+        "verify",
+        lambda *_args: {
+            "to": "2.6.9",
+            "lock_contents_and_publisher_verified": True,
+            "artifact_count": 11,
+            "age_days_minimum": 14,
+            "advisory_count": 0,
+        },
+    )
+    merged, requests = [], []
+    monkeypatch.setitem(gate, "merge", lambda *args: merged.append(args))
+
+    def request(host, path, token):
+        parts = urlsplit(path)
+        assert host == "api.github.com" and parts.path == "/advisories" and token == "fixture"
+        query = parse_qs(parts.query, strict_parsing=True)
+        (kind,) = query.pop("type")
+        assert query == {
+            "ecosystem": ["npm"],
+            "per_page": ["1"],
+            "affects": [",".join(name + "@2.6.9" for name in biome_proof.NAMES)],
+        }
+        requests.append(kind)
+        if kind == problem:
+            return [{"summary": "untrusted message"}]
+        if problem == "unavailable":
+            raise OSError("untrusted message")
+        return {} if problem == "shape" else []
+
+    monkeypatch.setattr(gate["api"], "request", request)
+    result = gate["main"](phase)
+    assert requests == (
+        ["reviewed"] if problem in ("reviewed", "shape", "unavailable") else ["reviewed", "malware"]
+    )
+    assert result == int(problem != "clean")
+    assert merged == ([("7", HEAD)] if phase == "publish" and problem == "clean" else [])
+    assert output.exists() == (phase == "prove" and problem == "clean")
+    out, err = capsys.readouterr()
+    assert "untrusted" not in out + err
+    if problem != "clean":
+        assert "Held" in out and "GitHub" in out
+
+
+def test_review_cannot_merge_after_evidence_expires_during_lookup(gate, state, monkeypatch):
+    monkeypatch.setenv("STAGE", "merge")
+    monkeypatch.setenv("VERIFIED_HEAD", HEAD)
+    monkeypatch.setenv("GH_TOKEN", "fixture")
+    monkeypatch.setitem(gate, "merge", lambda *_: pytest.fail("expired evidence"))
+
+    def delayed(*args):
+        monkeypatch.setitem(gate, "time", lambda: 3801)
+        return []
+
+    monkeypatch.setattr(gate["api"], "request", delayed)
+    with pytest.raises(ValueError):
+        gate["publish"]("7")
+
+
+def test_new_head_during_advisory_lookup_blocks_publish(gate, state, monkeypatch):
+    monkeypatch.setenv("STAGE", "merge")
+    monkeypatch.setenv("VERIFIED_HEAD", HEAD)
+    monkeypatch.setenv("GH_TOKEN", "fixture")
+    monkeypatch.setitem(gate, "merge", lambda *_: pytest.fail("changed head"))
+
+    def changed(*args):
+        state["/pulls/7"]["head"]["sha"] = "e" * 40
+        return []
+
+    monkeypatch.setattr(gate["api"], "request", changed)
+    with pytest.raises(ValueError, match="proposal"):
+        gate["publish"]("7")
+
+
+@pytest.mark.parametrize("version", ["2.6.9&affects=other", "2.6", "2.6.9-rc", "v2.6.9"])
+def test_advisory_queries_accept_only_normalized_release_numbers(gate, monkeypatch, version):
+    monkeypatch.setattr(gate["api"], "request", lambda *_: pytest.fail("unsafe lookup"))
+    with pytest.raises(ValueError):
+        gate["check_advisories"](version)
