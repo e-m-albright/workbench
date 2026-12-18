@@ -77,6 +77,24 @@ Keep MAINTENANCE_STAGE unset for shadow. Before enabling paid review, restrict t
 
 The review setting adds two independent, tool-free critiques of fixed evidence. The job checks both model IDs and both key formats before contacting either provider. Missing settings and swapped keys stop the pair. Format checks cannot detect revoked credentials or unavailable models. Each provider receives at most one request per run. A hold or an invalid response stops the run before any further calls. The summary names the provider and distinguishes a hold from an unavailable or invalid review without printing response text. Duplicate JSON fields invalidate evidence. The proof must still be current when the last review finishes. Models provide advisory concerns only. The proof, review results, strict branch rules and final revision check are all required. Any uncertainty stops the run. The merge setting enables a separate job with a short-lived repository contents token. It can request an exact-head squash. GitHub enforces branch freshness. A write token has broader powers than that request, so changes to trusted main remain sensitive. Do not grant bypass to the workflow. Neither model has that token.
 
+### Reading a review
+
+The public job summary lists elapsed milliseconds for each attempted model
+request, including failures. The timer covers the request and response parsing.
+It excludes verification, queue time and runner setup. If the first reviewer
+holds the change, the second receives no request.
+
+Input and output counts come from the
+[Chat Completions usage fields](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create/).
+The script checks the model ID and accepts only positive integer counts up to
+8,192 input tokens and 1,024 output tokens whose sum matches the reported total.
+Missing or inconsistent counts show as unavailable. A timeout can still incur
+a charge. Use the provider's billing records to check actual costs. The counts
+have no effect on the review decision. No raw response, prompt, error message
+or usage breakdown appears in the summary.
+
+### Publication
+
 The publisher sends one squash request. It then checks the closed pull request,
 both [Git commits](https://docs.github.com/en/rest/git/commits#get-a-commit)
 and the current main branch. Both commits must have the reviewed base as
