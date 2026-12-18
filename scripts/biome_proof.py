@@ -188,6 +188,14 @@ def _rebuild(lock, old, new, hashes):
     return (packages + "\nsnapshots:\n" + snapshots).encode()
 
 
+def has_npm_advisories(version):
+    """Use the same fixed package list for the proof and the final merge check."""
+    _require(re.fullmatch(r"[0-9]{1,4}(?:\.[0-9]{1,4}){2}", version))
+    result = _registry("/-/npm/v1/security/advisories/bulk", {name: [version] for name in NAMES})
+    _require(isinstance(result, dict))
+    return bool(result)
+
+
 def _verify(before, after):
     _require(set(before) == set(after) == {MANIFEST, LOCK})
     manifest = before[MANIFEST].decode()
@@ -207,8 +215,7 @@ def _verify(before, after):
     _require(len(set(hashes.values())) == len(NAMES))
     _require(after[LOCK] == _rebuild(before[LOCK].decode(), old, new, hashes))
     _signatures(bundles)
-    advisories = _registry("/-/npm/v1/security/advisories/bulk", {name: [new] for name in NAMES})
-    _require(advisories == {})
+    _require(not has_npm_advisories(new))
     return {
         "development_tool": MAIN,
         "from": old,
