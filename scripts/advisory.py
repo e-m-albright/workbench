@@ -24,6 +24,12 @@ def require(condition):
         raise ValueError("Incomplete evidence")
 
 
+def unique_object(pairs):
+    obj = dict(pairs)
+    require(len(obj) == len(pairs))
+    return obj
+
+
 def request(host, path, token, payload=None):
     # Fixed TLS hosts, no redirect handling, no retries, bounded bodies.
     require(token)
@@ -43,7 +49,7 @@ def request(host, path, token, payload=None):
         require(response.status == 200)
         raw = response.read(1_000_001)
         require(len(raw) < 1_000_001)
-        return json.loads(raw)
+        return json.loads(raw, object_pairs_hook=unique_object)
     finally:
         connection.close()
 

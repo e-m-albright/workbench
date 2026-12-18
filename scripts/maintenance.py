@@ -140,14 +140,25 @@ def checked_files(base, head, files, changed):
     return tuple({k: blob(t[k]["sha"]) for k in files} for t in trees)
 
 
+def reviewer_config(provider):
+    model = os.environ[provider.upper() + "_MODEL"]
+    key = os.environ[provider.upper() + "_API_KEY"]
+    # Match the key forms accepted during enrollment. Never send a swapped key
+    # to the other provider or echo a key-shaped model name in the summary.
+    prefixes = {"openai": ("sk-",), "gemini": ("AIza", "AQ.")}
+    require(re.fullmatch(r"[a-zA-Z0-9.-]{1,72}", model))
+    require(not any(model.startswith(group) for group in prefixes.values()))
+    require(key.startswith(prefixes[provider]) and re.fullmatch(r"[!-~]{20,512}", key))
+    return model, key
+
+
 def critique(provider, facts):
     host, path, focus = PROVIDERS[provider]
-    model = os.environ[provider.upper() + "_MODEL"]
-    require(re.fullmatch(r"[a-zA-Z0-9.-]{1,72}", model))
+    model, key = reviewer_config(provider)
     response = api.request(
         host,
         path,
-        os.environ[provider.upper() + "_API_KEY"],
+        key,
         {
             "model": model,
             "messages": [
@@ -177,8 +188,15 @@ def critique(provider, facts):
         and not message.get("tool_calls")
         and not message.get("refusal")
         and not message.get("function_call")
-        and re.fullmatch(r'\s*\{\s*"risk"\s*:\s*"clear"\s*\}\s*', message["content"])
     )
+    # Only the two exact decisions are valid, with JSON whitespace.
+    vote = re.fullmatch(
+        r'[ \t\r\n]*\{[ \t\r\n]*"risk"[ \t\r\n]*:[ \t\r\n]*"(clear|hold)"[ \t\r\n]*\}[ \t\r\n]*',
+        message["content"],
+    )
+    require(vote)
+    if vote[1] == "hold":
+        raise HoldError(f"{provider} requested a hold.")
     print(f"{provider} / {model} · {RUBRIC} · no additional concern")
 
 
@@ -262,11 +280,15 @@ def review(number, phase):
         exact_reconstruction=True,
         verified_publisher=True,
     )
+    with checking("Check both keys and model IDs in the reviewer configuration."):
+        for provider in PROVIDERS:
+            reviewer_config(provider)
     for provider in PROVIDERS:
         require_recent_proof(head)
-        with checking("An independent reviewer did not clear the update."):
+        with checking(f"{provider} review unavailable or invalid."):
             critique(provider, facts)
         require(evidence(number) == stamp)
+    require_recent_proof(head)
 
 
 def main(phase):
