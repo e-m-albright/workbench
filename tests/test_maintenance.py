@@ -231,14 +231,50 @@ def test_misconfigured_pair_never_contacts_either_provider(
     assert "fixture" not in out + err
 
 
+@pytest.mark.parametrize(
+    "usage",
+    [
+        None,
+        [],
+        {"prompt_tokens": 80},
+        {"prompt_tokens": True, "completion_tokens": 2, "total_tokens": 3},
+        {"prompt_tokens": 80, "completion_tokens": -1, "total_tokens": 79},
+        {"prompt_tokens": 80, "completion_tokens": 12, "total_tokens": 93},
+        {"prompt_tokens": 80, "completion_tokens": "untrusted", "total_tokens": 92},
+        {"prompt_tokens": 10**10, "completion_tokens": 12, "total_tokens": 10**10 + 12},
+    ],
+)
+def test_invalid_usage_is_unavailable_and_never_changes_a_review(gate, monkeypatch, capsys, usage):
+    monkeypatch.setenv("OPENAI_MODEL", "demo")
+    monkeypatch.setenv("OPENAI_API_KEY", REVIEW_KEYS["openai"])
+    message = {"role": "assistant", "content": '{"risk":"clear"}'}
+    response = {
+        "model": "demo",
+        "usage": usage,
+        "choices": [{"finish_reason": "stop", "message": message}],
+    }
+    monkeypatch.setattr(gate["api"], "request", lambda *args: response)
+    gate["critique"]("openai", {"to": "1.2.3"})
+    out = capsys.readouterr().out
+    assert "token counts unavailable" in out and "no additional concern" in out
+    assert "untrusted" not in out and "fixture" not in out
+
+
 @pytest.mark.parametrize("provider", ["openai", "gemini"])
-def test_review_explicitly_requests_json_in_the_trusted_prompt(gate, monkeypatch, provider):
+def test_review_explicitly_requests_json_in_the_trusted_prompt(gate, monkeypatch, provider, capsys):
     requests = []
+    monkeypatch.setitem(gate, "monotonic_ns", iter([100_000_000, 334_000_000]).__next__)
 
     def request(host, path, key, payload):
         requests.append(payload)
         return {
             "model": "demo",
+            "usage": {
+                "prompt_tokens": 320,
+                "completion_tokens": 17,
+                "total_tokens": 337,
+                "details": "untrusted text",
+            },
             "choices": [
                 {
                     "finish_reason": "stop",
@@ -252,6 +288,9 @@ def test_review_explicitly_requests_json_in_the_trusted_prompt(gate, monkeypatch
     monkeypatch.setenv(provider.upper() + "_API_KEY", REVIEW_KEYS[provider])
     facts = {"to": "1.2.3"}
     gate["critique"](provider, facts)
+    out = capsys.readouterr().out
+    assert f"{provider} · 234 ms · 320 input tokens · 17 output tokens" in out
+    assert "untrusted" not in out
     (payload,) = requests
     assert payload["response_format"] == {"type": "json_object"}
     system, evidence = payload["messages"]
@@ -373,6 +412,7 @@ def test_independent_reviews(gate, state, monkeypatch, capsys, first, second, re
     assert reason in out and ("Held." in out) == bool(reason)
     assert "untrusted" not in out + err and "fixture" not in out + err
     expected = ("openai", "gemini") if second else ("openai",)
+    assert out.count("token counts unavailable") == len(expected)
     for provider, (host, method, path, auth, payload) in zip(expected, calls, strict=True):
         assert (host, path) == gate["PROVIDERS"][provider][:2]
         assert method == "POST" and auth == "Bearer " + REVIEW_KEYS[provider]

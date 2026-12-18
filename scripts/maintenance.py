@@ -9,7 +9,7 @@ import re
 import sys
 from contextlib import closing, contextmanager
 from pathlib import Path
-from time import time
+from time import monotonic_ns, time
 from urllib.parse import urlencode
 
 # Only import adjacent files from the trusted main checkout, even under -I.
@@ -153,12 +153,44 @@ def reviewer_config(provider):
     return model, key
 
 
+def token_counts(response, model):
+    """Report only bounded, consistent counters. Usage never determines the vote."""
+    unavailable = "token counts unavailable"
+    if not isinstance(response, dict) or response.get("model") != model:
+        return unavailable
+    usage = response.get("usage")
+    if not isinstance(usage, dict):
+        return unavailable
+    prompt, completion, total = (
+        usage.get(k) for k in ("prompt_tokens", "completion_tokens", "total_tokens")
+    )
+    if (
+        any(type(value) is not int for value in (prompt, completion, total))
+        or not 1 <= prompt <= 8192
+        or not 1 <= completion <= 1024
+        or total != prompt + completion
+    ):
+        return unavailable
+    return f"{prompt} input tokens · {completion} output tokens"
+
+
+def measured_request(provider, key, payload):
+    host, path, _ = PROVIDERS[provider]
+    response = None
+    started = monotonic_ns()
+    try:
+        response = api.request(host, path, key, payload)
+        return response
+    finally:
+        elapsed = (monotonic_ns() - started) // 1_000_000
+        print(f"- {provider} · {elapsed} ms · {token_counts(response, payload['model'])}")
+
+
 def critique(provider, facts):
-    host, path, focus = PROVIDERS[provider]
+    focus = PROVIDERS[provider][2]
     model, key = reviewer_config(provider)
-    response = api.request(
-        host,
-        path,
+    response = measured_request(
+        provider,
         key,
         {
             "model": model,
