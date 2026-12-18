@@ -201,7 +201,11 @@ def critique(provider, facts):
     print(f"{provider} / {model} · {RUBRIC} · no additional concern")
 
 
-def merge(number, head):
+class PublicationError(Exception):
+    """A write was attempted. A pre-publication hold is no longer accurate."""
+
+
+def request_squash(number, head):
     # The trusted publisher job has no provider keys, caches or candidate files.
     slug = os.environ["GITHUB_REPOSITORY"]
     with closing(http.client.HTTPSConnection("api.github.com", timeout=12)) as conn:
@@ -217,9 +221,43 @@ def merge(number, head):
         )
         response = conn.getresponse()
         require(response.status == 200)
-        result = json.loads(response.read(16384))
+        raw = response.read(16385)
+        require(len(raw) <= 16384)
+        result = json.loads(raw, object_pairs_hook=api.unique_object)
         require(result["merged"] is True and re.fullmatch("[0-9a-f]{40}", result["sha"]))
-        print(f"Merged verified revision {head} at {result['sha']}.")
+        return result["sha"]
+
+
+def commit_tree(sha):
+    commit = api.github(f"/git/commits/{sha}")
+    (parent,) = commit["parents"]
+    require(commit["sha"] == sha and parent["sha"] == os.environ["GITHUB_SHA"])
+    tree = commit["tree"]["sha"]
+    require(re.fullmatch("[0-9a-f]{40}", tree))
+    return tree
+
+
+def merge(number, head):
+    print(f"Checking publication of PR #{number} revision {head}.")
+    try:
+        receipt = request_squash(number, head)
+    except (OSError, http.client.IncompleteRead):
+        # A lost response can follow a successful write. Only read from here on.
+        receipt = None
+    pr = api.github(f"/pulls/{number}")
+    merged = pr["merge_commit_sha"]
+    require(
+        pr["number"] == int(number)
+        and pr["state"] == "closed"
+        and pr["merged"] is True
+        and pr["head"]["sha"] == head
+        and pr["base"]["ref"] == "main"
+        and re.fullmatch("[0-9a-f]{40}", merged)
+        and (receipt is None or receipt == merged)
+    )
+    require(commit_tree(head) == commit_tree(merged))
+    require(api.github("/git/ref/heads/main")["object"]["sha"] == merged)
+    print(f"Verified PR #{number} revision {head} and matching tree on main at {merged}.")
 
 
 def require_recent_proof(head):
@@ -267,8 +305,10 @@ def publish(number):
             raise HoldError("npm returned an advisory for this release.")
     require(evidence(number) == stamp)
     require_recent_proof(head)
-    with checking("Merge outcome uncertain. Verify the exact revision on GitHub before retrying."):
+    try:
         merge(number, head)
+    except Exception:
+        raise PublicationError from None
 
 
 def review(number, phase):
@@ -328,6 +368,11 @@ def review(number, phase):
 def main(phase):
     try:
         review(os.environ["PR_NUMBER"], phase)
+    except PublicationError:
+        print(
+            "Publication unconfirmed. The merge may have landed. Do not retry. Inspect PR and main."
+        )
+        return 1
     except HoldError as exc:
         print(f"Held. {exc}")
         return 1
