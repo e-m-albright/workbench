@@ -254,11 +254,17 @@ def check_advisories(version, *, tool):
 
 
 def publish(number):
+    import biome_proof
+
     require(os.environ["STAGE"] == "merge")
     stamp = evidence(number)
     base, head, _ = stamp
     require_recent_proof(head)
-    check_advisories(api.patch(base, head)["to"], tool="biome")
+    version = api.patch(base, head)["to"]
+    check_advisories(version, tool="biome")
+    with checking("npm advisory check unavailable."):
+        if biome_proof.has_npm_advisories(version):
+            raise HoldError("npm returned an advisory for this release.")
     require(evidence(number) == stamp)
     require_recent_proof(head)
     with checking("Merge outcome uncertain. Verify the exact revision on GitHub before retrying."):

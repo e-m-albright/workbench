@@ -33,6 +33,9 @@ def gate(monkeypatch):
 
 @pytest.fixture
 def state(gate, monkeypatch):
+    import biome_proof
+
+    monkeypatch.setattr(biome_proof, "_registry", lambda *args: {})
     api = gate["api"]
     expected = {n for n, v in api.CHECKS.items() if v == "success"}
     rules = [
@@ -479,6 +482,42 @@ def test_github_advisory_lookup_covers_binaries_and_stops_publication(
     assert "untrusted" not in out + err
     if problem != "clean":
         assert "Held" in out and "GitHub" in out
+
+
+@pytest.mark.parametrize("problem", ["advisory", "shape", "timeout", "expired", "changed", "clean"])
+def test_publish_rechecks_npm_before_final_evidence(gate, state, monkeypatch, capsys, problem):
+    import biome_proof
+
+    monkeypatch.setenv("STAGE", "merge")
+    monkeypatch.setenv("VERIFIED_HEAD", HEAD)
+    monkeypatch.setenv("GH_TOKEN", "fixture")
+    monkeypatch.setattr(gate["api"], "request", lambda *args: [])
+    events = []
+    monkeypatch.setitem(gate, "merge", lambda *args: events.append(args))
+
+    def registry(path, payload):
+        assert path == "/-/npm/v1/security/advisories/bulk"
+        assert payload == {name: ["2.6.9"] for name in biome_proof.NAMES}
+        events.append("npm")
+        if problem == "advisory":
+            return {biome_proof.NAMES[-1]: [{"title": "untrusted content"}]}
+        if problem == "shape":
+            return []
+        if problem == "timeout":
+            raise TimeoutError("untrusted content")
+        if problem == "expired":
+            monkeypatch.setitem(gate, "time", lambda: 3801)
+        if problem == "changed":
+            state["/pulls/7"]["head"]["sha"] = "e" * 40
+        return {}
+
+    monkeypatch.setattr(biome_proof, "_registry", registry)
+    assert gate["main"]("publish") == int(problem != "clean")
+    assert events == (["npm", ("7", HEAD)] if problem == "clean" else ["npm"])
+    out, err = capsys.readouterr()
+    assert "untrusted" not in out + err
+    if problem in ("advisory", "shape", "timeout"):
+        assert "Held" in out and "npm" in out
 
 
 def test_review_cannot_merge_after_evidence_expires_during_lookup(gate, state, monkeypatch):
