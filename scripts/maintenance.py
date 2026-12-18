@@ -64,7 +64,52 @@ def evidence(number):
         branch_rules()
     with checking("Check proposal group, mergeability, labels and outstanding discussion."):
         proposal(number, base, head)
+    with checking("Verify the latest main CI run and all required jobs on the current base."):
+        main_ci(base)
     return base, head, run
+
+
+def main_ci(base):
+    # Never filter by success or search backwards for a passing run.
+    runs = api.github(
+        "/actions/workflows/ci.yml/runs?branch=main&per_page=1&exclude_pull_requests=true"
+    )
+    (run,) = runs["workflow_runs"]
+    ident, attempt = run["id"], run["run_attempt"]
+    require(
+        type(ident) is int
+        and ident > 0
+        and type(attempt) is int
+        and attempt > 0
+        and run["repository"]["id"] == run["head_repository"]["id"] == 1301838732
+        and run["workflow_id"] == 314057458
+        and run["path"] == ".github/workflows/ci.yml"
+        and run["event"] in {"push", "schedule", "workflow_dispatch"}
+        and run["head_branch"] == "main"
+        and run["head_sha"] == base
+        and run["status"] == "completed"
+        and run["conclusion"] == "success"
+    )
+    # Both PR-only jobs are skipped on main. A partial retry cannot borrow jobs
+    # from a prior attempt, even if the overall run is marked successful.
+    expected = {**api.CHECKS, "dependency-review": "skipped"}
+    page = api.github(f"/actions/runs/{ident}/attempts/{attempt}/jobs?per_page=10")
+    jobs = page["jobs"]
+    require(
+        page["total_count"] == len(jobs) == len(expected)
+        and {j["name"]: j["conclusion"] for j in jobs} == expected
+        and len({j["id"] for j in jobs}) == len(expected)
+        and all(
+            type(j["id"]) is int
+            and j["id"] > 0
+            and j["run_id"] == ident
+            and type(j["run_attempt"]) is int
+            and j["run_attempt"] == attempt
+            and j["head_sha"] == base
+            and j["status"] == "completed"
+            for j in jobs
+        )
+    )
 
 
 def branch_rules():

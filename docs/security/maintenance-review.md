@@ -65,6 +65,22 @@ Only CI completions for `dependabot/npm_and_yarn/biome-patch-*` can start
 the workflow. A skipped job supplies no evidence. A held review reports
 the failed stage using fixed text and omits remote error messages.
 
+The pilot checks the latest [main CI run](../../.github/workflows/ci.yml) on
+the exact base commit before each stage, after each provider response and
+again before the squash request. Each check reads the run and its job list
+with the existing Actions permission. The run must come from a push, schedule
+or manual dispatch. The current attempt must pass the quality gate, macOS
+boundary test, dependency audit and secret scan. Only the two pull request
+jobs may be skipped. A partial rerun cannot supply missing results from a
+previous attempt.
+
+If the pilot holds for main CI, inspect the latest run before retrying.
+Wait for a running check to finish. For a missing run, including after a
+token-based merge, run the full CI workflow on main and verify the revision.
+Resolve any failure before considering another update. This check stops
+subsequent proposals until main has evidence. It does not start another
+workflow or roll back a change.
+
 The proof binds the pull request to a signed, single-parent GitHub bot commit against current main, an exact CI run and suite, the five required jobs and a skipped repair job. It checks the strict branch rule and rejects unknown labels, requested reviews, objections and discussion other than bounded owner rebase commands. Missing evidence stops the run.
 
 Only a one-step development patch for Biome qualifies. All root entries must be identical except the two regular dependency files. The [verifier](../../scripts/biome_proof.py) reconstructs both files byte for byte. It verifies eleven registry digests against signed provenance, source repository, release workflow, transparency evidence, version, dependency graph, install metadata, minimum fourteen-day age and public npm advisories. Use official Node 26 with npm's bundled Sigstore verifier and isolated trust metadata. The proof expires after thirty minutes. The job never downloads or installs a proposed tarball. A trusted upstream build can still be compromised. An empty advisory result only covers published findings.

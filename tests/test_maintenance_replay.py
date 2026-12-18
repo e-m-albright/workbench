@@ -33,7 +33,8 @@ def _tree(responses, revision, files):
 
 
 @pytest.mark.parametrize(
-    "change", ["none", "malware", "base-advanced", "unexpected-lock", "wrong-suite", "retry"]
+    "change",
+    ["none", "malware", "base-advanced", "unexpected-lock", "wrong-suite", "retry", "bad-main"],
 )
 def test_shadow_replay(change, gate, api, pilot, proposal, proof, monkeypatch, tmp_path):
     pr, commit, run, checks = api
@@ -82,6 +83,9 @@ def test_shadow_replay(change, gate, api, pilot, proposal, proof, monkeypatch, t
             }
         ],
     }
+    extra.update(test_maintenance.main_responses())
+    if change == "bad-main":
+        extra[test_maintenance.MAIN_JOBS]["jobs"][0]["conclusion"] = "failure"
     _tree(extra, base, before)
     _tree(extra, head, after)
     synthetic_api = pilot.github
