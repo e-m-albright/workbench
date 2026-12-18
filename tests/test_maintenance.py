@@ -556,3 +556,103 @@ def test_advisory_queries_accept_only_normalized_release_numbers(gate, monkeypat
     monkeypatch.setattr(gate["api"], "request", lambda *_: pytest.fail("unsafe lookup"))
     with pytest.raises(ValueError):
         gate["check_advisories"](version, tool=tool)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "clean",
+        "lost",
+        "lost-open",
+        "duplicate",
+        "oversized",
+        "denied",
+        "wrong-receipt",
+        "invalid-sha",
+        "invalid-tree",
+        "rejected",
+        "wrong-pr",
+        "wrong-head",
+        "wrong-target",
+        "different-tree",
+        "wrong-commit",
+        "missing-commit",
+        "extra-parent",
+        "changed-base",
+        "advanced-main",
+    ],
+)
+def test_publisher_verifies_what_landed_without_repeating_write(
+    gate, state, monkeypatch, capsys, case
+):
+    from unittest.mock import Mock
+
+    monkeypatch.setenv("STAGE", "merge")
+    monkeypatch.setenv("VERIFIED_HEAD", HEAD)
+    monkeypatch.setenv("GH_TOKEN", "fixture")
+    monkeypatch.setattr(gate["api"], "request", lambda *args: [])
+    merged = "c" * 40
+    tree = "d" * 40
+    for sha in (HEAD, merged):
+        state[f"/git/commits/{sha}"] = {
+            "sha": sha,
+            "tree": {"sha": tree},
+            "parents": [{"sha": BASE}],
+        }
+    landed = state[f"/git/commits/{merged}"]
+    if case == "invalid-tree":
+        for sha in (HEAD, merged):
+            state[f"/git/commits/{sha}"]["tree"]["sha"] = "untrusted"
+    if case == "different-tree":
+        landed["tree"]["sha"] = "e" * 40
+    if case == "wrong-commit":
+        landed["sha"] = HEAD
+    if case == "missing-commit":
+        del state[f"/git/commits/{merged}"]
+    if case == "extra-parent":
+        landed["parents"].append({"sha": HEAD})
+    if case == "changed-base":
+        landed["parents"][0]["sha"] = "f" * 40
+
+    def respond():
+        if case != "lost-open":
+            state["/pulls/7"] = {
+                "state": "closed",
+                "merged": True,
+                "number": 8 if case == "wrong-pr" else 7,
+                "merge_commit_sha": "untrusted" if case == "invalid-sha" else merged,
+                "head": {"sha": BASE if case == "wrong-head" else HEAD},
+                "base": {"ref": "other" if case == "wrong-target" else "main"},
+            }
+            state["/git/ref/heads/main"] = {
+                "object": {"sha": HEAD if case == "advanced-main" else merged}
+            }
+        if case in {"lost", "lost-open"}:
+            raise TimeoutError("untrusted detail")
+        receipt = {"merged": case != "denied", "sha": HEAD if case == "wrong-receipt" else merged}
+        raw = json.dumps(receipt).encode()
+        if case == "duplicate":
+            raw = b'{"merged":false,' + raw[1:]
+        if case == "oversized":
+            raw += b" " * 16384
+        response = Mock(status=405 if case == "rejected" else 200)
+        response.read.side_effect = lambda limit: raw[:limit]
+        return response
+
+    conn = Mock()
+    conn.getresponse.side_effect = respond
+    monkeypatch.setattr(gate["http"].client, "HTTPSConnection", Mock(return_value=conn))
+    verified = case in {"clean", "lost"}
+    assert gate["main"]("publish") == int(not verified)
+    conn.request.assert_called_once()
+    assert conn.request.call_args.args == ("PUT", "/repos/octocat/hello-world/pulls/7/merge")
+    assert json.loads(conn.request.call_args.kwargs["body"]) == {
+        "sha": HEAD,
+        "merge_method": "squash",
+    }
+    out, err = capsys.readouterr()
+    assert "Held" not in out and "untrusted" not in out + err
+    if verified:
+        assert "Verified" in out and HEAD in out and merged in out
+    else:
+        assert "Publication unconfirmed" in out and "Do not retry" in out

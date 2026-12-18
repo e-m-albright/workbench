@@ -77,6 +77,17 @@ Keep MAINTENANCE_STAGE unset for shadow. Before enabling paid review, restrict t
 
 The review setting adds two independent, tool-free critiques of fixed evidence. The job checks both model IDs and both key formats before contacting either provider. Missing settings and swapped keys stop the pair. Format checks cannot detect revoked credentials or unavailable models. Each provider receives at most one request per run. A hold or an invalid response stops the run before any further calls. The summary names the provider and distinguishes a hold from an unavailable or invalid review without printing response text. Duplicate JSON fields invalidate evidence. The proof must still be current when the last review finishes. Models provide advisory concerns only. The proof, review results, strict branch rules and final revision check are all required. Any uncertainty stops the run. The merge setting enables a separate job with a short-lived repository contents token. It can request an exact-head squash. GitHub enforces branch freshness. A write token has broader powers than that request, so changes to trusted main remain sensitive. Do not grant bypass to the workflow. Neither model has that token.
 
+The publisher sends one squash request. It then checks the closed pull request,
+both [Git commits](https://docs.github.com/en/rest/git/commits#get-a-commit)
+and the current main branch. Both commits must have the reviewed base as
+their only parent and refer to the same complete file tree. The pull request,
+merge receipt and main must agree on the resulting commit. If the connection
+drops, the publisher can still confirm the result from the read-only checks.
+It never retries the write. Missing or conflicting evidence after a write
+reports an unconfirmed publication. Inspect the pull request and main before
+taking action. This check can detect an unexpected result after a merge.
+It cannot undo a merge or confirm downstream CI or deployment.
+
 Disable the workflow and cancel pending jobs before emergency revocation. Switching the variable alone may leave an already queued run active. Check GitHub for the actual merge outcome before taking further action. Token pushes can suppress push workflows. Check main independently and explicitly verify downstream delivery for any future publisher. Security fixes, runtime, workflow, permission, feature changes and broad code repairs are outside this merge policy. Do not relax evidence to clear a backlog.
 
 See [workflow_run isolation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run), [merge semantics](https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request) and [workflow trigger behavior](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
