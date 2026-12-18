@@ -120,7 +120,32 @@ drops, the publisher can still confirm the result from the read-only checks.
 It never retries the write. Missing or conflicting evidence after a write
 reports an unconfirmed publication. Inspect the pull request and main before
 taking action. This check can detect an unexpected result after a merge.
-It cannot undo a merge or confirm downstream CI or deployment.
+It cannot undo a merge or confirm downstream deployment.
+
+### Verification after a squash
+
+Only a verified squash can produce the commit ID for a separate job that
+[starts CI on main](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event).
+GitHub can suppress a push run after a token-based merge. An explicit
+[workflow dispatch](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow)
+also uses the existing full-history secret scan. Dispatch runs once and
+requires a numeric run ID in the response. Its temporary Actions write
+permission can affect other workflows. Keep this job free of checkouts,
+third-party actions, credentials beyond its job token and PR inputs.
+The publisher cannot dispatch workflows and the dispatcher cannot merge.
+
+A read-only job uses the trusted pre-merge code to follow that run for
+about twenty minutes. It checks the first attempt, the exact commit,
+the latest main CI job list and the current main reference. A newer main
+commit can win the race before dispatch. Its results cannot verify the
+earlier change. Neither a failed check nor a missing response triggers a
+second merge or an automatic revert.
+
+If verification fails, inspect the merge receipt, main history and the
+linked CI run. Keep publication disabled while resolving any uncertainty.
+If the dispatch response was lost, check existing runs before starting
+another. If the change caused a regression, prepare a reviewed revert
+through the protected branch.
 
 Disable the workflow and cancel pending jobs before emergency revocation. Switching the variable alone may leave an already queued run active. Check GitHub for the actual merge outcome before taking further action. Token pushes can suppress push workflows. Check main independently and explicitly verify downstream delivery for any future publisher. Security fixes, runtime, workflow, permission, feature changes and broad code repairs are outside this merge policy. Do not relax evidence to clear a backlog.
 

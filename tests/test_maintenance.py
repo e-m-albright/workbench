@@ -444,18 +444,39 @@ def test_advisory_cannot_expand_authority(gate, monkeypatch, result):
         gate["critique"]("openai", {"to": "1.2.3"})
 
 
-def test_only_publisher_has_write_and_no_model_secrets():
+def test_maintenance_writes_are_isolated_from_code_and_reviews():
     flow = yaml.safe_load((ROOT / ".github/workflows/patch-review.yml").read_text())
     assert list(flow[True]) == ["workflow_run"]
     assert flow[True]["workflow_run"]["branches"] == ["dependabot/npm_and_yarn/biome-patch-*"]
     assert set(flow["permissions"].values()) == {"read"}
     for name, job in flow["jobs"].items():
-        assert ("write" in job.get("permissions", {}).values()) == (name == "publish")
+        writes = {
+            permission for permission, mode in job.get("permissions", {}).items() if mode == "write"
+        }
+        assert writes == {"publish": {"contents"}, "dispatch": {"actions"}}.get(name, set())
+        if name != "critique":
+            assert "secrets." not in str(job)
         assert "cache@" not in str(job) and "download-artifact" not in str(job)
         if name == "publish":
             assert "secrets." not in str(job)
             assert "needs.prove" in job["if"] and "needs.critique" in job["if"]
             assert "== 'merge'" in job["if"]
+    publisher, dispatch, verify = (flow["jobs"][name] for name in ("publish", "dispatch", "verify"))
+    assert publisher["outputs"]["merged"] == "${{ steps.squash.outputs.merged }}"
+    assert publisher["steps"][-1]["id"] == "squash"
+    assert dispatch["needs"] == "publish"
+    assert "needs.publish.result == 'success'" in dispatch["if"]
+    assert "github.run_attempt == '1'" in dispatch["if"]
+    assert "vars.MAINTENANCE_STAGE == 'merge'" in dispatch["if"]
+    assert dispatch["permissions"] == {"actions": "write"}
+    (step,) = dispatch["steps"]
+    assert "uses" not in step and "environment" not in dispatch
+    assert dispatch["outputs"]["run_id"] == "${{ steps.start.outputs.run_id }}"
+    assert verify["needs"] == ["publish", "dispatch"]
+    assert verify["permissions"] == {"contents": "read", "actions": "read"}
+    assert verify["steps"][0] == publisher["steps"][0]
+    assert verify["steps"][-1]["env"]["MERGED_SHA"] == "${{ needs.publish.outputs.merged }}"
+    assert verify["steps"][-1]["env"]["CI_RUN_ID"] == "${{ needs.dispatch.outputs.run_id }}"
 
 
 def test_rebase_commands_are_only_admitted_discussion(gate, state):
@@ -747,7 +768,7 @@ def test_advisory_queries_accept_only_normalized_release_numbers(gate, monkeypat
     ],
 )
 def test_publisher_verifies_what_landed_without_repeating_write(
-    gate, state, monkeypatch, capsys, case
+    gate, state, monkeypatch, capsys, case, tmp_path
 ):
     from unittest.mock import Mock
 
@@ -757,6 +778,8 @@ def test_publisher_verifies_what_landed_without_repeating_write(
     monkeypatch.setattr(gate["api"], "request", lambda *args: [])
     merged = "c" * 40
     tree = "d" * 40
+    output = tmp_path / "publication"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     for sha in (HEAD, merged):
         state[f"/git/commits/{sha}"] = {
             "sha": sha,
@@ -817,6 +840,8 @@ def test_publisher_verifies_what_landed_without_repeating_write(
     out, err = capsys.readouterr()
     assert "Held" not in out and "untrusted" not in out + err
     if verified:
+        assert output.read_text() == f"merged={merged}\n"
         assert "Verified" in out and HEAD in out and merged in out
     else:
+        assert not output.exists()
         assert "Publication unconfirmed" in out and "Do not retry" in out
