@@ -1,7 +1,9 @@
 """A disposable repository proves that the reviewed revision stays data."""
 
+import difflib
 import runpy
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -126,9 +128,150 @@ def test_ci_repair_uses_base_code_and_never_pushes():
     assert step["run"] == "just fmt --check"
     for name in ["dependency-review", "gitleaks"]:
         assert f"needs.{name}.result == 'success'" in job["if"]
-    checkout, uv, run = job["steps"]
+    checkout, uv, run, rehearsal = job["steps"]
+    assert "git push" not in rehearsal["run"]
     assert checkout["with"]["ref"] == "${{ github.event.pull_request.base.sha }}"
     assert checkout["with"]["persist-credentials"] is False
     assert uv["with"]["enable-cache"] is False
     assert "scripts/repair.py" in run["run"]
     assert "git push" not in run["run"] and "secrets." not in str(job)
+
+
+@pytest.fixture
+def revision(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    def git(*args):
+        return subprocess.check_output(
+            ["git", "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid", *args],
+            text=True,
+        ).strip()
+
+    git("init", "-q")
+    source = Path(SOURCE)
+    source.parent.mkdir(parents=True)
+    source.write_text("x = 1\n")
+    git("add", SOURCE)
+    base = git("commit-tree", git("write-tree"), "-m", "base")
+    git("update-ref", "HEAD", base)
+
+    def proposal(text, extra=None, *, stale=False, alternate=False):
+        source.write_text(text)
+        git("add", SOURCE)
+        if extra:
+            Path(extra).write_text("untrusted = true\n")
+            git("add", extra)
+        tree = git("write-tree")
+        parent = git("commit-tree", tree, "-m", "previous", "-p", base) if stale else base
+        head = git("commit-tree", tree, "-m", "head", "-p", parent)
+        if alternate:
+            Path("other").write_text("not in PR")
+            git("add", "other")
+            tree = git("write-tree")
+        merge = git("commit-tree", tree, "-m", "merge", "-p", base, "-p", head)
+        git("restore", "--source=HEAD", "--staged", "--worktree", "--", ".")
+        return base, head, merge
+
+    return git, proposal
+
+
+def test_prepare_applies_to_exact_pr_and_preserves_unrelated_index(repair, revision):
+    git, proposal = revision
+    text = 'raise RuntimeError("never import")\nx= 2\n'
+    base, head, merge = proposal(text)
+    Path("unrelated").write_text("owned by someone else")
+    git("add", "unrelated")
+    Path(SOURCE).write_text("unsaved edit")
+    before = git("write-tree")
+    refs = git("show-ref")
+    result = repair["prepare"](base, head, merge)
+    assert result and result == repair["prepare"](base, head, merge)
+    assert git("cat-file", "-t", result) == "tree"
+    assert git("show", f"{result}:{SOURCE}") == 'raise RuntimeError("never import")\nx = 2'
+    assert git("diff-tree", "-r", "--name-only", head, result) == SOURCE
+    assert git("write-tree") == before and git("show-ref") == refs
+    assert Path(SOURCE).read_text() == "unsaved edit"
+    assert git("show", f"{head}:{SOURCE}") == text.strip()
+
+
+@pytest.mark.parametrize(
+    ("source", "extra", "stale", "alternate"),
+    [
+        ("x= 2\n", "pyproject.toml", False, False),
+        ("x= 2\n", "other.txt", False, False),
+        ("x= 2\n", None, True, False),
+        ("x= 2\n", None, False, True),
+        ("x = 2\n", None, False, False),
+        ("x= 'word'\n", None, False, False),
+        ("x=1; y=2\n", None, False, False),
+        ("x=2 # noqa\n", None, False, False),
+        ("x= unknown\n", None, False, False),
+    ],
+)
+def test_prepare_holds_mixed_or_non_spacing_repairs(
+    repair, revision, source, extra, stale, alternate
+):
+    git, proposal = revision
+    args = proposal(source, extra, stale=stale, alternate=alternate)
+    assert not repair["prepare"](*args)
+    assert git("status", "--porcelain") == ""
+
+
+def test_prepare_rechecks_applied_bytes(repair, revision, monkeypatch):
+    git, proposal = revision
+    args = proposal("x= 2\n")
+    original = difflib.unified_diff
+
+    def corrupt(*args):
+        for line in original(*args):
+            yield line.replace("+x = 2", "+x = 3")
+
+    monkeypatch.setattr(difflib, "unified_diff", corrupt)
+    with pytest.raises(ValueError, match="applied"):
+        repair["prepare"](*args)
+    assert git("status", "--porcelain") == ""
+
+
+def test_ci_prepares_only_owner_proposals():
+    ci = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+    step = ci["jobs"]["suggest-repair"]["steps"][-1]
+    assert "github.event.pull_request.user.id == github.event.repository.owner.id" in step["if"]
+    assert "github.event.pull_request.head.repo.id == github.event.repository.id" in step["if"]
+    assert "--prepare" in step["run"]
+    assert "GITHUB_STEP_SUMMARY" in step["run"]
+    assert "secrets." not in str(step)
+
+
+def test_prepare_checks_file_modes_after_apply(repair, revision, monkeypatch):
+    git, proposal = revision
+    args = proposal("x= 2\n")
+    original = difflib.unified_diff
+
+    def corrupt(*args):
+        yield f"diff --git a/{SOURCE} b/{SOURCE}\nold mode 100644\nnew mode 100755\n"
+        yield from original(*args)
+
+    monkeypatch.setattr(difflib, "unified_diff", corrupt)
+    with pytest.raises(ValueError, match="applied"):
+        repair["prepare"](*args)
+    assert git("status", "--porcelain") == ""
+
+
+def test_prepare_cli_in_shallow_ci_checkout(revision, tmp_path_factory, monkeypatch):
+    git, proposal = revision
+    base, head, merge = proposal("x= 2\n")
+    git("update-ref", "refs/pull/1/merge", merge)
+    clone = tmp_path_factory.mktemp("shallow")
+    git("clone", "--depth=1", "--no-tags", Path.cwd().as_uri(), str(clone))
+    monkeypatch.chdir(clone)
+    git("fetch", "--depth=2", "--no-tags", "--no-recurse-submodules", "origin", "refs/pull/1/merge")
+    assert git("rev-parse", "--is-shallow-repository") == "true"
+    assert git("rev-parse", "FETCH_HEAD") == merge
+    output = subprocess.check_output(
+        [sys.executable, "-I", str(ROOT / "scripts/repair.py"), "--prepare", base, head, merge],
+        text=True,
+    )
+    assert "Verified spacing repair" in output and head in output
+    tree = output.split("`")[3]
+    assert git("show", f"{tree}:{SOURCE}") == "x = 2"
+    assert git("status", "--porcelain") == ""

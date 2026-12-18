@@ -3,9 +3,11 @@
 import ast
 import difflib
 import io
+import os
 import re
 import subprocess
 import sys
+import tempfile
 import tokenize
 import unicodedata
 from pathlib import Path
@@ -14,8 +16,17 @@ ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 128 * 1024
 
 
-def git(*args):
-    return subprocess.check_output(["git", *args], stderr=subprocess.DEVNULL, timeout=10).decode()
+def git(*args, index=None, stdin=None):
+    env = dict(os.environ, GIT_NO_REPLACE_OBJECTS="1")
+    if index:
+        env["GIT_INDEX_FILE"] = index
+    return subprocess.check_output(
+        ["git", "-c", "core.hooksPath=/dev/null", *args],
+        env=env,
+        input=stdin,
+        stderr=subprocess.DEVNULL,
+        timeout=10,
+    ).decode()
 
 
 def signature(source):
@@ -58,7 +69,7 @@ def ruff(path, source, *action):
     )
 
 
-def propose(base, head, merge):
+def propose(base, head, merge, *, expected=None):
     if not all(re.fullmatch("[0-9a-f]{40}", x) for x in (base, head, merge)):
         raise ValueError("Invalid revision")
     if git("rev-parse", "HEAD", merge + "^1", merge + "^2").split() != [base, base, head]:
@@ -102,6 +113,10 @@ def propose(base, head, merge):
             continue
         if not safe(before, after) or ruff(path, after, "format", "--check").returncode:
             return ""
+        if expected is not None:
+            if not same_tokens(before, after):
+                return ""
+            expected[path] = after
         patch += "".join(
             difflib.unified_diff(
                 before.splitlines(True), after.splitlines(True), "a/" + path, "b/" + path
@@ -112,8 +127,66 @@ def propose(base, head, merge):
     return patch
 
 
+def same_tokens(before, after):
+    """Only whitespace between tokens can change. Keep strings and line numbers."""
+
+    def layout(source):
+        return [
+            (t.type, t.string, t.start[0], t.end[0])
+            for t in tokenize.generate_tokens(io.StringIO(source).readline)
+        ]
+
+    return layout(before) == layout(after)
+
+
+def prepare(base, head, merge):
+    """Build a candidate tree for one current revision without checking it out."""
+    expected = {}
+    patch = propose(base, head, merge, expected=expected)
+    if not patch:
+        return None
+    # The CI fetch is shallow. Read the parent from the commit object itself.
+    if int(git("cat-file", "-s", head)) > LIMIT:
+        return None
+    headers = git("cat-file", "commit", head).partition("\n\n")[0].split("\n")
+    if [line for line in headers if line.startswith("parent ")] != ["parent " + base]:
+        return None
+    if git("rev-parse", head + "^{tree}") != git("rev-parse", merge + "^{tree}"):
+        return None
+
+    # Every changed path must need and pass the narrow correction. In particular
+    # a change to the tools, workflow, tests or dependencies stops preparation.
+    def paths(old, new):
+        return git("diff-tree", "--no-renames", "--name-only", "-r", old, new).splitlines()
+
+    if paths(base, head) != list(expected):
+        return None
+    with tempfile.TemporaryDirectory() as directory:
+        index = str(Path(directory) / "index")
+        git("read-tree", head, index=index)
+        git("apply", "--cached", "--whitespace=error-all", "-", index=index, stdin=patch.encode())
+        tree = git("write-tree", index=index).strip()
+    if paths(head, tree) != list(expected) or any(
+        not git("ls-tree", tree, "--", path).startswith("100644 blob ")
+        or git("cat-file", "blob", f"{tree}:{path}") != content
+        for path, content in expected.items()
+    ):
+        raise ValueError("Unexpected applied repair")
+    return tree
+
+
 if __name__ == "__main__":
     try:
+        if sys.argv[1:2] == ["--prepare"]:
+            candidate = prepare(*sys.argv[2:])
+            if candidate:
+                print(
+                    f"Verified spacing repair for `{sys.argv[3]}` in temporary Git tree "
+                    f"`{candidate}`. Full CI still required."
+                )
+            else:
+                print("No isolated spacing repair qualified for preparation.")
+            sys.exit(0)
         suggestion = propose(*sys.argv[1:])
     except (
         ValueError,

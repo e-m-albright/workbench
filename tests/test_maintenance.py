@@ -126,13 +126,14 @@ def test_exact_evidence(gate, state):
 
 
 @pytest.mark.parametrize("event", ["push", "workflow_dispatch", "schedule"])
-def test_main_accepts_complete_current_attempt(gate, state, event):
+def test_main_holds_even_a_complete_green_retry(gate, state, event):
     state[MAIN_RUNS]["workflow_runs"][0].update(event=event, run_attempt=2)
     latest = state[MAIN_JOBS.replace("/1/", "/2/")] = state.pop(MAIN_JOBS)
     for job in latest["jobs"]:
         job["run_attempt"] = 2
     latest["jobs"].reverse()
-    assert gate["evidence"]("7") == (BASE, HEAD, 27)
+    with pytest.raises(ValueError, match="main CI"):
+        gate["evidence"]("7")
 
 
 @pytest.mark.parametrize(

@@ -77,12 +77,12 @@ def main_ci(base, *, dispatch=None):
     (run,) = runs["workflow_runs"]
     ident, attempt = run["id"], run["run_attempt"]
     if dispatch is not None:
-        require(ident == dispatch and attempt == 1 and run["event"] == "workflow_dispatch")
+        require(ident == dispatch and run["event"] == "workflow_dispatch")
     require(
         type(ident) is int
         and ident > 0
         and type(attempt) is int
-        and attempt > 0
+        and attempt == 1
         and run["repository"]["id"] == run["head_repository"]["id"] == 1301838732
         and run["workflow_id"] == 314057458
         and run["path"] == ".github/workflows/ci.yml"

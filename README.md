@@ -200,6 +200,15 @@ comment text. It requires UTF-8, reruns the formatter in check mode, and
 withholds the patch if a reviewed file still fails Ruff lint. Suggestions
 are limited to 120 lines and 12,000 bytes.
 
+For an owner pull request from this repository, the job also applies a narrower
+class of repairs in a temporary Git index. A single commit must descend directly
+from the base. Its tree must match the tested merge. Every changed file must
+qualify for a spacing fix that preserves tokens and their line numbers. The job
+checks the resulting file list, bytes and file modes before reporting the tree ID.
+The temporary tree remains local to the runner. The job never imports the proposed
+source, updates a branch or requests write access. A verified repair says nothing
+about the safety of the original change.
+
 Review any proposed diff in the public run summary against the named commit.
 Line movement can still matter for diagnostics. No patch is committed or merged,
 and the original check stays red until the fix passes CI.
