@@ -10,6 +10,7 @@ import sys
 from contextlib import closing, contextmanager
 from pathlib import Path
 from time import time
+from urllib.parse import urlencode
 
 # Only import adjacent files from the trusted main checkout, even under -I.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -140,14 +141,25 @@ def checked_files(base, head, files, changed):
     return tuple({k: blob(t[k]["sha"]) for k in files} for t in trees)
 
 
+def reviewer_config(provider):
+    model = os.environ[provider.upper() + "_MODEL"]
+    key = os.environ[provider.upper() + "_API_KEY"]
+    # Match the key forms accepted during enrollment. Never send a swapped key
+    # to the other provider or echo a key-shaped model name in the summary.
+    prefixes = {"openai": ("sk-",), "gemini": ("AIza", "AQ.")}
+    require(re.fullmatch(r"[a-zA-Z0-9.-]{1,72}", model))
+    require(not any(model.startswith(group) for group in prefixes.values()))
+    require(key.startswith(prefixes[provider]) and re.fullmatch(r"[!-~]{20,512}", key))
+    return model, key
+
+
 def critique(provider, facts):
     host, path, focus = PROVIDERS[provider]
-    model = os.environ[provider.upper() + "_MODEL"]
-    require(re.fullmatch(r"[a-zA-Z0-9.-]{1,72}", model))
+    model, key = reviewer_config(provider)
     response = api.request(
         host,
         path,
-        os.environ[provider.upper() + "_API_KEY"],
+        key,
         {
             "model": model,
             "messages": [
@@ -177,8 +189,15 @@ def critique(provider, facts):
         and not message.get("tool_calls")
         and not message.get("refusal")
         and not message.get("function_call")
-        and re.fullmatch(r'\s*\{\s*"risk"\s*:\s*"clear"\s*\}\s*', message["content"])
     )
+    # Only the two exact decisions are valid, with JSON whitespace.
+    vote = re.fullmatch(
+        r'[ \t\r\n]*\{[ \t\r\n]*"risk"[ \t\r\n]*:[ \t\r\n]*"(clear|hold)"[ \t\r\n]*\}[ \t\r\n]*',
+        message["content"],
+    )
+    require(vote)
+    if vote[1] == "hold":
+        raise HoldError(f"{provider} requested a hold.")
     print(f"{provider} / {model} · {RUBRIC} · no additional concern")
 
 
@@ -212,9 +231,35 @@ def require_recent_proof(head):
     )
 
 
+def check_advisories(version, *, tool):
+    """Only trusted package rosters. GitHub excludes malware unless requested."""
+    require(re.fullmatch(r"[0-9]{1,4}(?:\.[0-9]{1,4}){2}", version))
+    if tool == "ruff":
+        ecosystem, names = "pip", ("ruff",)
+    else:
+        require(tool == "biome")
+        import biome_proof
+
+        ecosystem, names = "npm", biome_proof.NAMES
+    packages = ",".join(f"{name}@{version}" for name in names)
+    for kind in ("reviewed", "malware"):
+        query = urlencode(
+            {"ecosystem": ecosystem, "type": kind, "per_page": 1, "affects": packages}
+        )
+        with checking(f"GitHub {kind} advisory check unavailable."):
+            rows = api.request("api.github.com", "/advisories?" + query, os.environ["GH_TOKEN"])
+            require(isinstance(rows, list))
+        if rows:
+            raise HoldError(f"GitHub returned a {kind} advisory for this release.")
+
+
 def publish(number):
     require(os.environ["STAGE"] == "merge")
-    _, head, _ = evidence(number)
+    stamp = evidence(number)
+    base, head, _ = stamp
+    require_recent_proof(head)
+    check_advisories(api.patch(base, head)["to"], tool="biome")
+    require(evidence(number) == stamp)
     require_recent_proof(head)
     with checking("Merge outcome uncertain. Verify the exact revision on GitHub before retrying."):
         merge(number, head)
@@ -241,6 +286,7 @@ def review(number, phase):
             and facts["age_days_minimum"] >= 14
             and facts["advisory_count"] == 0
         )
+        check_advisories(facts["to"], tool="biome")
         require(evidence(number) == stamp)
         with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
             print(f"head={head}", file=output)
@@ -262,11 +308,15 @@ def review(number, phase):
         exact_reconstruction=True,
         verified_publisher=True,
     )
+    with checking("Check both keys and model IDs in the reviewer configuration."):
+        for provider in PROVIDERS:
+            reviewer_config(provider)
     for provider in PROVIDERS:
         require_recent_proof(head)
-        with checking("An independent reviewer did not clear the update."):
+        with checking(f"{provider} review unavailable or invalid."):
             critique(provider, facts)
         require(evidence(number) == stamp)
+    require_recent_proof(head)
 
 
 def main(phase):

@@ -4,6 +4,7 @@ import base64
 import hashlib
 import socket
 import sys
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import test_advisory
@@ -32,11 +33,11 @@ def _tree(responses, revision, files):
 
 
 @pytest.mark.parametrize(
-    "change", ["none", "base-advanced", "unexpected-lock", "wrong-suite", "retry"]
+    "change", ["none", "malware", "base-advanced", "unexpected-lock", "wrong-suite", "retry"]
 )
 def test_shadow_replay(change, gate, api, pilot, proposal, proof, monkeypatch, tmp_path):
     pr, commit, run, checks = api
-    before, after, _, _, signed = proposal
+    before, after, _, version, signed = proposal
     base, head = pr["base"]["sha"], pr["head"]["sha"]
     for ref in ("head", "base"):
         pr[ref]["repo"] = pr[ref]["repo"] | {"id": 1301838732}
@@ -96,7 +97,24 @@ def test_shadow_replay(change, gate, api, pilot, proposal, proof, monkeypatch, t
     monkeypatch.setattr(
         socket, "create_connection", lambda *_: pytest.fail("unexpected network call")
     )
-    monkeypatch.setattr(pilot, "request", lambda *_: pytest.fail("unexpected network call"))
+    looked_up = []
+
+    def advisory(host, path, token):
+        parts = urlsplit(path)
+        query = parse_qs(parts.query, strict_parsing=True)
+        if (host, parts.path, token) != ("api.github.com", "/advisories", "fixture"):
+            pytest.fail("unexpected network call")
+        (kind,) = query.pop("type")
+        assert query == {
+            "ecosystem": ["npm"],
+            "per_page": ["1"],
+            "affects": [",".join(f"{name}@{version}" for name in proof.NAMES)],
+        }
+        looked_up.append(kind)
+        return [{"type": "malware"}] if change == kind == "malware" else []
+
+    monkeypatch.setenv("GH_TOKEN", "fixture")
+    monkeypatch.setattr(pilot, "request", advisory)
     monkeypatch.setitem(gate, "merge", lambda *_: pytest.fail("unexpected publication"))
     output = tmp_path / "job-outputs"
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
@@ -112,3 +130,7 @@ def test_shadow_replay(change, gate, api, pilot, proposal, proof, monkeypatch, t
         if change == "base-advanced":
             assert len(signed) == 11
         assert not output.exists()
+    if change in {"none", "malware", "base-advanced"}:
+        assert looked_up == ["reviewed", "malware"]
+    else:
+        assert looked_up == []

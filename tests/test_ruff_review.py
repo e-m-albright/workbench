@@ -5,6 +5,7 @@ import runpy
 import socket
 import sys
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import test_advisory
@@ -77,6 +78,11 @@ def test_ruff_has_separate_read_only_evidence_and_no_path_to_publication():
         "mode",
         "stale",
         "advisory",
+        "reviewed",
+        "malware",
+        "advisory-down",
+        "advisory-invalid",
+        "changed-during-lookup",
         "age",
         "provider",
         "manifest",
@@ -137,11 +143,39 @@ def test_report_is_bound_to_the_original_verified_proposal(
             pr["base"]["sha"] = "f" * 40
         return json.dumps(release).encode()
 
+    lookups = []
+
+    def advisory(host, path, token):
+        parts = urlsplit(path)
+        assert (host, parts.path, token) == ("api.github.com", "/advisories", "fixture")
+        query = parse_qs(parts.query, strict_parsing=True)
+        (kind,) = query.pop("type")
+        assert query == {"ecosystem": ["pip"], "affects": ["ruff@" + proof.NEW], "per_page": ["1"]}
+        lookups.append(kind)
+        if change == kind:
+            return [{"summary": "untrusted content"}]
+        if change == "advisory-down":
+            raise OSError("untrusted details")
+        if change == "advisory-invalid":
+            return {}
+        if change == "changed-during-lookup" and kind == "malware":
+            pr["head"]["sha"] = "e" * 40
+        return []
+
+    monkeypatch.setenv("GH_TOKEN", "fixture")
+    monkeypatch.setattr(pilot, "request", advisory)
     monkeypatch.setitem(ns, "release_record", fetch)
     code = ns["main"](now=proof.NOW)
     report, err = capsys.readouterr()
     assert "untrusted" not in report + err
+    if change in ("pass", "malware", "changed-during-lookup"):
+        assert lookups == ["reviewed", "malware"]
+    elif change in ("reviewed", "advisory-down", "advisory-invalid"):
+        assert lookups == ["reviewed"]
+    elif change == "advisory":
+        assert lookups == []
     if change == "pass":
+        assert "malware" in report
         assert code == 0 and "matched" in report and head in report and "publisher" in report
     else:
         assert code == 1 and "Held" in report
