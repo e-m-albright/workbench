@@ -63,12 +63,14 @@ def review(now):
         release = release_record(ruff_proof.next_version(before["uv.lock"]))
     with checking("Check release age, advisories, artifact roster and lockfile bytes."):
         facts = ruff_proof.verify(before, after, release, now=now)
+    maintenance.check_advisories(facts["to"], tool="ruff")
     with checking("Check whether main, the proposal or its checks changed."):
         require(api.revision(number) == (base, head) and api.ci(number, base, head) == run)
     return (
         f"Ruff {facts['from']} to {facts['to']} matched PyPI metadata for "
         f"{facts['artifact_count']} files. Newest is {facts['age_days_minimum']} days old.\n\n"
         f"Base `{base}` and head `{head}` passed CI run {run}.\n\n"
+        "GitHub returned no reviewed or malware advisories for this Ruff version.\n\n"
         "Read-only evidence. The publisher remains unverified. No approval or merge."
     )
 

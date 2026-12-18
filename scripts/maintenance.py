@@ -231,14 +231,21 @@ def require_recent_proof(head):
     )
 
 
-def check_advisories(version):
-    """GitHub excludes malware unless it is explicitly requested."""
-    import biome_proof
-
+def check_advisories(version, *, tool):
+    """Only trusted package rosters. GitHub excludes malware unless requested."""
     require(re.fullmatch(r"[0-9]{1,4}(?:\.[0-9]{1,4}){2}", version))
-    packages = ",".join(f"{name}@{version}" for name in biome_proof.NAMES)
+    if tool == "ruff":
+        ecosystem, names = "pip", ("ruff",)
+    else:
+        require(tool == "biome")
+        import biome_proof
+
+        ecosystem, names = "npm", biome_proof.NAMES
+    packages = ",".join(f"{name}@{version}" for name in names)
     for kind in ("reviewed", "malware"):
-        query = urlencode({"ecosystem": "npm", "type": kind, "per_page": 1, "affects": packages})
+        query = urlencode(
+            {"ecosystem": ecosystem, "type": kind, "per_page": 1, "affects": packages}
+        )
         with checking(f"GitHub {kind} advisory check unavailable."):
             rows = api.request("api.github.com", "/advisories?" + query, os.environ["GH_TOKEN"])
             require(isinstance(rows, list))
@@ -251,7 +258,7 @@ def publish(number):
     stamp = evidence(number)
     base, head, _ = stamp
     require_recent_proof(head)
-    check_advisories(api.patch(base, head)["to"])
+    check_advisories(api.patch(base, head)["to"], tool="biome")
     require(evidence(number) == stamp)
     require_recent_proof(head)
     with checking("Merge outcome uncertain. Verify the exact revision on GitHub before retrying."):
@@ -279,7 +286,7 @@ def review(number, phase):
             and facts["age_days_minimum"] >= 14
             and facts["advisory_count"] == 0
         )
-        check_advisories(facts["to"])
+        check_advisories(facts["to"], tool="biome")
         require(evidence(number) == stamp)
         with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
             print(f"head={head}", file=output)

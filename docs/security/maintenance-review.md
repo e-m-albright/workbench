@@ -97,6 +97,11 @@ Each proposed filename, URL, hash, size and timestamp must match the
 reconstruction exactly. A reported vulnerability, yanked file, manifest
 change, skipped version or changed revision holds the proposal.
 
+After the PyPI checks, the job looks up the exact Ruff version in GitHub’s
+advisory database. It checks reviewed vulnerabilities and malware separately.
+A match or unavailable evidence holds the proposal. The job rechecks both
+revisions and the CI run after these lookups.
+
 Read the Actions summary for the evidence or the step that held it.
 A match leaves publisher identity and the safety of the binaries unresolved.
 The job has read-only permissions, no model keys and no merge step.

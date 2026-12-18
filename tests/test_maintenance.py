@@ -511,8 +511,9 @@ def test_new_head_during_advisory_lookup_blocks_publish(gate, state, monkeypatch
         gate["publish"]("7")
 
 
+@pytest.mark.parametrize("tool", ["biome", "ruff"])
 @pytest.mark.parametrize("version", ["2.6.9&affects=other", "2.6", "2.6.9-rc", "v2.6.9"])
-def test_advisory_queries_accept_only_normalized_release_numbers(gate, monkeypatch, version):
+def test_advisory_queries_accept_only_normalized_release_numbers(gate, monkeypatch, version, tool):
     monkeypatch.setattr(gate["api"], "request", lambda *_: pytest.fail("unsafe lookup"))
     with pytest.raises(ValueError):
-        gate["check_advisories"](version)
+        gate["check_advisories"](version, tool=tool)
