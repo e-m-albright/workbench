@@ -65,6 +65,23 @@ Only CI completions for `dependabot/npm_and_yarn/biome-patch-*` can start
 the workflow. A skipped job supplies no evidence. A held review reports
 the failed stage using fixed text and omits remote error messages.
 
+The pilot checks the latest [main CI run](../../.github/workflows/ci.yml) on
+the exact base commit before each stage, after each provider response and
+again before the squash request. Each check reads the run and its job list
+with the existing Actions permission. The run must come from a push, schedule
+or manual dispatch. The first attempt must pass the quality gate, macOS
+boundary test, dependency audit and secret scan. Only the two pull request
+jobs may be skipped. A green retry, even of every job, holds automatic updates. Inspect the
+first failure for a flaky test or a missing runner. Reproduce and fix a test
+failure, then require a fresh full run on the current commit.
+
+If the pilot holds for main CI, inspect the latest run before retrying.
+Wait for a running check to finish. For a missing run, including after a
+token-based merge, run the full CI workflow on main and verify the revision.
+Resolve any failure before considering another update. This check stops
+subsequent proposals until main has evidence. It does not start another
+workflow or roll back a change.
+
 The proof binds the pull request to a signed, single-parent GitHub bot commit against current main, an exact CI run and suite, the five required jobs and a skipped repair job. It checks the strict branch rule and rejects unknown labels, requested reviews, objections and discussion other than bounded owner rebase commands. Missing evidence stops the run.
 
 Only a one-step development patch for Biome qualifies. All root entries must be identical except the two regular dependency files. The [verifier](../../scripts/biome_proof.py) reconstructs both files byte for byte. It verifies eleven registry digests against signed provenance, source repository, release workflow, transparency evidence, version, dependency graph, install metadata, minimum fourteen-day age and public npm advisories. Use official Node 26 with npm's bundled Sigstore verifier and isolated trust metadata. The proof expires after thirty minutes. The job never downloads or installs a proposed tarball. A trusted upstream build can still be compromised. An empty advisory result only covers published findings.
@@ -104,7 +121,32 @@ drops, the publisher can still confirm the result from the read-only checks.
 It never retries the write. Missing or conflicting evidence after a write
 reports an unconfirmed publication. Inspect the pull request and main before
 taking action. This check can detect an unexpected result after a merge.
-It cannot undo a merge or confirm downstream CI or deployment.
+It cannot undo a merge or confirm downstream deployment.
+
+### Verification after a squash
+
+Only a verified squash can produce the commit ID for a separate job that
+[starts CI on main](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event).
+GitHub can suppress a push run after a token-based merge. An explicit
+[workflow dispatch](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow)
+also uses the existing full-history secret scan. Dispatch runs once and
+requires a numeric run ID in the response. Its temporary Actions write
+permission can affect other workflows. Keep this job free of checkouts,
+third-party actions, credentials beyond its job token and PR inputs.
+The publisher cannot dispatch workflows and the dispatcher cannot merge.
+
+A read-only job uses the trusted pre-merge code to follow that run for
+about twenty minutes. It checks the first attempt, the exact commit,
+the latest main CI job list and the current main reference. A newer main
+commit can win the race before dispatch. Its results cannot verify the
+earlier change. Neither a failed check nor a missing response triggers a
+second merge or an automatic revert.
+
+If verification fails, inspect the merge receipt, main history and the
+linked CI run. Keep publication disabled while resolving any uncertainty.
+If the dispatch response was lost, check existing runs before starting
+another. If the change caused a regression, prepare a reviewed revert
+through the protected branch.
 
 Disable the workflow and cancel pending jobs before emergency revocation. Switching the variable alone may leave an already queued run active. Check GitHub for the actual merge outcome before taking further action. Token pushes can suppress push workflows. Check main independently and explicitly verify downstream delivery for any future publisher. Security fixes, runtime, workflow, permission, feature changes and broad code repairs are outside this merge policy. Do not relax evidence to clear a backlog.
 
@@ -134,3 +176,76 @@ revisions and the CI run after these lookups.
 Read the Actions summary for the evidence or the step that held it.
 A match leaves publisher identity and the safety of the binaries unresolved.
 The job has read-only permissions, no model keys and no merge step.
+
+### Reusing the evidence check for a nested CLI
+
+The read-only runner also recognizes the public Dotfiles repository by
+its numeric GitHub ID. A separate workflow there must pin the trusted
+Workbench scripts to a reviewed commit. This code alone does not enable it.
+The workflow needs read access to contents, checks, actions and pull requests.
+Use the repository's CI workflow ID and a dedicated Ruff patch group under
+the CLI directory. Never execute files from the proposed revision.
+
+Dotfiles has three CI jobs named lint, cli and gitleaks. The verifier checks
+their exact first attempt and confirms the pull request still points at the
+tested revisions. Incomplete associations hold the proposal. It compares
+the full root trees before descending into the CLI directory. Only the Ruff
+lock entry may change, with one optional exception for a development minimum
+in the same minor series. The minimum in the manifest and its matching
+lockfile requirement must both advance to the exact next resolved patch.
+The report identifies that change. After checking both lines independently,
+the verifier reconstructs the remaining bytes from release metadata.
+
+The Workbench policy still requires its own five checks and an unchanged
+manifest. Ruff checks have no paid reviewers or write permissions.
+
+### Other private projects
+
+A private project's trusted main workflow can pin these four scripts and
+set `RUFF_PROJECT` to a literal JSON object. For example, a fictional
+project with two checks could use this configuration.
+
+```json
+{"repository":1,"workflow":42,"directory":"src","jobs":["Static analysis","Unit tests"]}
+```
+
+Use the numeric repository and CI workflow IDs, the complete list of successful
+job names and one directory name, or an empty string for the repository root.
+Do not derive this configuration from event payloads, PRs or workflow inputs.
+The verifier confirms the private repository identity with GitHub. It requires
+the workflow at `.github/workflows/checks.yml` and an isolated
+`ruff-patch` group. Only the lockfile may change. The two public policies
+reject overrides. All credentials stay with the GitHub API. PyPI receives
+only a public Ruff version query.
+
+Run the read-only job after the first successful PR run from Dependabot.
+Bind the event to the expected repository, workflow, branch prefix and bot.
+Check out only the trusted verifier files at an immutable revision without
+persisting credentials. Never fetch a PR checkout, cache or artifact in
+that job. Validate new pins and policy changes independently before enabling.
+
+### Private Biome reports with a separate build
+
+The read-only entry point `scripts/biome_review.py` checks a private project's
+CI jobs and one build from a different GitHub App. Pin the script together
+with `advisory.py`, `maintenance.py` and `biome_proof.py`. Use the same trusted
+checkout and official Node runtime as the existing signed package check.
+Set `BIOME_PROJECT` in the trusted workflow using fixed values. A fictional
+project could use the following configuration.
+
+```json
+{
+  "repository": 1, "workflow": 42, "jobs": ["Unit tests", "Browser tests"],
+  "build": {"id": 12345, "slug": "preview-build", "name": "Build preview"}
+}
+```
+
+The expected CI file is `.github/workflows/ci.yml`. Use a single root
+`biome-patch` development group. Keep proposed files out of the review job.
+The check verifies the complete Git tree, exactly two modified files, the
+next patch version, every platform package and the publisher signatures.
+The separate build must point to the same pull request, repository, base
+and head. A pending build, additional check or replacement build during
+review holds the update. Recheck the current main revision before acting
+on a report. This entry point has no model requests, publication step or
+merge authority.

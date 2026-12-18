@@ -10,6 +10,8 @@ import yaml
 
 ROOT = Path(__file__).parents[1]
 BASE, HEAD = "a" * 40, "b" * 40
+MAIN_RUNS = "/actions/workflows/ci.yml/runs?branch=main&per_page=1&exclude_pull_requests=true"
+MAIN_JOBS = "/actions/runs/21/attempts/1/jobs?per_page=10"
 
 
 @pytest.fixture
@@ -29,6 +31,50 @@ def gate(monkeypatch):
     monkeypatch.setenv("PROOF_TIME", "2000")
     monkeypatch.setitem(ns["evidence"].__globals__, "time", lambda: 2200)
     return ns["evidence"].__globals__
+
+
+def main_responses():
+    run = {
+        "id": 21,
+        "event": "push",
+        "head_branch": "main",
+        "head_sha": BASE,
+        "repository": {"id": 1301838732},
+        "head_repository": {"id": 1301838732},
+        "workflow_id": 314057458,
+        "path": ".github/workflows/ci.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1,
+    }
+    jobs = [
+        {
+            "id": index,
+            "run_id": 21,
+            "run_attempt": 1,
+            "head_sha": BASE,
+            "status": "completed",
+            "name": name,
+            "conclusion": "skipped"
+            if name in {"dependency-review", "suggest-repair"}
+            else "success",
+        }
+        for index, name in enumerate(
+            (
+                "check",
+                "dependency-review",
+                "Dependency audit",
+                "Secret scan",
+                "macOS restricted-agent boundary",
+                "suggest-repair",
+            ),
+            100,
+        )
+    ]
+    return {
+        MAIN_RUNS: {"workflow_runs": [run]},
+        MAIN_JOBS: {"total_count": len(jobs), "jobs": jobs},
+    }
 
 
 @pytest.fixture
@@ -63,6 +109,7 @@ def state(gate, monkeypatch):
         "review_comments": 0,
     }
     responses = {"/rules/branches/main": rules, "/pulls/7": pr, "/pulls/7/reviews?per_page=1": []}
+    responses.update(main_responses())
     monkeypatch.setattr(api, "revision", lambda n: (BASE, HEAD))
     monkeypatch.setattr(api, "ci", lambda *args: 27)
     monkeypatch.setattr(api, "github", responses.__getitem__)
@@ -76,6 +123,84 @@ def state(gate, monkeypatch):
 
 def test_exact_evidence(gate, state):
     assert gate["evidence"]("7") == (BASE, HEAD, 27)
+
+
+@pytest.mark.parametrize("event", ["push", "workflow_dispatch", "schedule"])
+def test_main_holds_even_a_complete_green_retry(gate, state, event):
+    state[MAIN_RUNS]["workflow_runs"][0].update(event=event, run_attempt=2)
+    latest = state[MAIN_JOBS.replace("/1/", "/2/")] = state.pop(MAIN_JOBS)
+    for job in latest["jobs"]:
+        job["run_attempt"] = 2
+    latest["jobs"].reverse()
+    with pytest.raises(ValueError, match="main CI"):
+        gate["evidence"]("7")
+
+
+@pytest.mark.parametrize(
+    ("target", "change"),
+    [
+        ("run", {"status": "in_progress"}),
+        ("run", {"conclusion": "failure"}),
+        ("run", {"event": "pull_request"}),
+        ("run", {"head_branch": "other"}),
+        ("run", {"head_sha": HEAD}),
+        ("run", {"head_repository": {"id": 42}}),
+        ("run", {"repository": {"id": 42}}),
+        ("run", {"workflow_id": 42}),
+        ("run", {"path": "untrusted"}),
+        ("run", {"run_attempt": True}),
+        ("job", {"status": "queued"}),
+        ("job", {"conclusion": "skipped"}),
+        ("job", {"run_id": 22}),
+        ("job", {"id": 101}),
+        ("job", {"head_sha": HEAD}),
+        ("job", {"name": "untrusted"}),
+        ("job", {"run_attempt": 2}),
+        ("page", {"total_count": 7}),
+        ("page", {"jobs": []}),
+        ("list", {"workflow_runs": []}),
+    ],
+)
+def test_incomplete_main_blocks_paid_work(gate, state, monkeypatch, capsys, target, change):
+    monkeypatch.setattr(
+        gate["api"],
+        "patch",
+        lambda *_: {
+            "development_tool": "@biomejs/biome",
+            "from": "2.6.8",
+            "to": "2.6.9",
+            "lock_lines_changed": 20,
+        },
+    )
+    targets = {
+        "run": state[MAIN_RUNS]["workflow_runs"][0],
+        "job": state[MAIN_JOBS]["jobs"][0],
+        "page": state[MAIN_JOBS],
+        "list": state[MAIN_RUNS],
+    }
+    targets[target].update(change)
+    monkeypatch.setenv("STAGE", "review")
+    monkeypatch.setenv("VERIFIED_HEAD", HEAD)
+    monkeypatch.setitem(gate, "reviewer_config", lambda *_: pytest.fail("reviewer reached"))
+    assert gate["main"]("critique") == 1
+    out, err = capsys.readouterr()
+    assert "main CI" in out and "untrusted" not in out + err
+
+
+def test_main_goes_red_before_squash(gate, state, monkeypatch):
+    import biome_proof
+
+    monkeypatch.setattr(biome_proof, "has_npm_advisories", lambda _: False)
+    monkeypatch.setenv("STAGE", "merge")
+    monkeypatch.setenv("VERIFIED_HEAD", HEAD)
+    monkeypatch.setitem(gate, "merge", lambda *_: pytest.fail("unhealthy main"))
+
+    def changed(*args, **kwargs):
+        state[MAIN_JOBS]["jobs"][0]["conclusion"] = "failure"
+
+    monkeypatch.setitem(gate, "check_advisories", changed)
+    with pytest.raises(ValueError, match="main CI"):
+        gate["publish"]("7")
 
 
 @pytest.mark.parametrize("branch", ["node-tooling-123", "biome-patch-", "biome-patch-a/foo"])
@@ -320,18 +445,39 @@ def test_advisory_cannot_expand_authority(gate, monkeypatch, result):
         gate["critique"]("openai", {"to": "1.2.3"})
 
 
-def test_only_publisher_has_write_and_no_model_secrets():
+def test_maintenance_writes_are_isolated_from_code_and_reviews():
     flow = yaml.safe_load((ROOT / ".github/workflows/patch-review.yml").read_text())
     assert list(flow[True]) == ["workflow_run"]
     assert flow[True]["workflow_run"]["branches"] == ["dependabot/npm_and_yarn/biome-patch-*"]
     assert set(flow["permissions"].values()) == {"read"}
     for name, job in flow["jobs"].items():
-        assert ("write" in job.get("permissions", {}).values()) == (name == "publish")
+        writes = {
+            permission for permission, mode in job.get("permissions", {}).items() if mode == "write"
+        }
+        assert writes == {"publish": {"contents"}, "dispatch": {"actions"}}.get(name, set())
+        if name != "critique":
+            assert "secrets." not in str(job)
         assert "cache@" not in str(job) and "download-artifact" not in str(job)
         if name == "publish":
             assert "secrets." not in str(job)
             assert "needs.prove" in job["if"] and "needs.critique" in job["if"]
             assert "== 'merge'" in job["if"]
+    publisher, dispatch, verify = (flow["jobs"][name] for name in ("publish", "dispatch", "verify"))
+    assert publisher["outputs"]["merged"] == "${{ steps.squash.outputs.merged }}"
+    assert publisher["steps"][-1]["id"] == "squash"
+    assert dispatch["needs"] == "publish"
+    assert "needs.publish.result == 'success'" in dispatch["if"]
+    assert "github.run_attempt == '1'" in dispatch["if"]
+    assert "vars.MAINTENANCE_STAGE == 'merge'" in dispatch["if"]
+    assert dispatch["permissions"] == {"actions": "write"}
+    (step,) = dispatch["steps"]
+    assert "uses" not in step and "environment" not in dispatch
+    assert dispatch["outputs"]["run_id"] == "${{ steps.start.outputs.run_id }}"
+    assert verify["needs"] == ["publish", "dispatch"]
+    assert verify["permissions"] == {"contents": "read", "actions": "read"}
+    assert verify["steps"][0] == publisher["steps"][0]
+    assert verify["steps"][-1]["env"]["MERGED_SHA"] == "${{ needs.publish.outputs.merged }}"
+    assert verify["steps"][-1]["env"]["CI_RUN_ID"] == "${{ needs.dispatch.outputs.run_id }}"
 
 
 def test_rebase_commands_are_only_admitted_discussion(gate, state):
@@ -623,7 +769,7 @@ def test_advisory_queries_accept_only_normalized_release_numbers(gate, monkeypat
     ],
 )
 def test_publisher_verifies_what_landed_without_repeating_write(
-    gate, state, monkeypatch, capsys, case
+    gate, state, monkeypatch, capsys, case, tmp_path
 ):
     from unittest.mock import Mock
 
@@ -633,6 +779,8 @@ def test_publisher_verifies_what_landed_without_repeating_write(
     monkeypatch.setattr(gate["api"], "request", lambda *args: [])
     merged = "c" * 40
     tree = "d" * 40
+    output = tmp_path / "publication"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     for sha in (HEAD, merged):
         state[f"/git/commits/{sha}"] = {
             "sha": sha,
@@ -693,6 +841,8 @@ def test_publisher_verifies_what_landed_without_repeating_write(
     out, err = capsys.readouterr()
     assert "Held" not in out and "untrusted" not in out + err
     if verified:
+        assert output.read_text() == f"merged={merged}\n"
         assert "Verified" in out and HEAD in out and merged in out
     else:
+        assert not output.exists()
         assert "Publication unconfirmed" in out and "Do not retry" in out

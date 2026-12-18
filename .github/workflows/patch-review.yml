@@ -84,6 +84,8 @@ jobs:
 
   publish:
     needs: [prove, critique]
+    outputs:
+      merged: ${{ steps.squash.outputs.merged }}
     if: >-
       github.run_attempt == '1' && vars.MAINTENANCE_STAGE == 'merge' &&
       needs.prove.result == 'success' && needs.critique.result == 'success'
@@ -97,8 +99,58 @@ jobs:
     timeout-minutes: 3
     steps:
       - *trusted
-      - env:
+      - id: squash
+        env:
           PROOF_TIME: ${{ needs.prove.outputs.issued }}
           VERIFIED_HEAD: ${{ needs.prove.outputs.head }}
           GH_TOKEN: ${{ github.token }}
         run: python3 -IB scripts/maintenance.py publish >> "$GITHUB_STEP_SUMMARY"
+
+  dispatch:
+    needs: publish
+    if: >-
+      github.run_attempt == '1' && vars.MAINTENANCE_STAGE == 'merge' &&
+      needs.publish.result == 'success'
+    permissions:
+      actions: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      run_id: ${{ steps.start.outputs.run_id }}
+    steps:
+      - id: start
+        name: Start CI on main once without checking out code
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGED_SHA: ${{ needs.publish.outputs.merged }}
+        run: |
+          set -euo pipefail
+          report_unconfirmed_dispatch() {
+            echo "CI dispatch unconfirmed. Inspect main and CI before any retry. Do not repeat the merge." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+          [[ "$MERGED_SHA" =~ ^[0-9a-f]{40}$ ]] || report_unconfirmed_dispatch
+          run_id=$(gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/314057458/dispatches" \
+            -H "X-GitHub-Api-Version: 2026-03-10" -f ref=main --jq .workflow_run_id 2>/dev/null) || report_unconfirmed_dispatch
+          [[ "$run_id" =~ ^[1-9][0-9]{0,17}$ ]] || report_unconfirmed_dispatch
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "Requested [main CI](https://github.com/$GITHUB_REPOSITORY/actions/runs/$run_id) for $MERGED_SHA." >> "$GITHUB_STEP_SUMMARY"
+
+  verify:
+    needs: [publish, dispatch]
+    if: >-
+      github.run_attempt == '1' && needs.publish.result == 'success' &&
+      needs.dispatch.result == 'success'
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - *trusted
+      - env:
+          MERGED_SHA: ${{ needs.publish.outputs.merged }}
+          CI_RUN_ID: ${{ needs.dispatch.outputs.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -IB scripts/maintenance.py verify >> "$GITHUB_STEP_SUMMARY"

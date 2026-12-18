@@ -127,14 +127,76 @@ def patch(base, head):
 
 
 def ci(number, base, head):
+    return verify_ci(number, base, head, workflow_id=314057458, checks=CHECKS)
+
+
+def private_project(env, key, field):
+    """Only trusted workflow constants can describe a separate private project."""
+    config = json.loads(env[key], object_pairs_hook=unique_object)
+    require(set(config) == {"repository", "workflow", "jobs", field})
+    jobs = config["jobs"]
+    require(
+        type(config["repository"]) is int
+        and str(config["repository"]) == env["GITHUB_REPOSITORY_ID"]
+        and env["GITHUB_REPOSITORY_ID"] not in {"1301838732", "402535870"}
+        and type(config["workflow"]) is int
+        and config["workflow"] > 0
+        and isinstance(jobs, list)
+        and 1 <= len(jobs) <= 10
+        and all(
+            isinstance(name, str) and 0 < len(name) <= 100 and name == name.strip() for name in jobs
+        )
+        and len(set(jobs)) == len(jobs)
+    )
+    repo = github("")
+    require(
+        repo["private"] is True
+        and repo["id"] == config["repository"]
+        and repo["full_name"] == env["GITHUB_REPOSITORY"]
+    )
+    return config
+
+
+def build_check(rows, build, run, number, base, head):
+    """Match exactly one separate hosting check to the same proposed revision."""
+    (row,) = [r for r in rows if r["app"]["id"] != 15368]
+    (pr,) = row["pull_requests"]
+    require(
+        set(build) == {"name", "slug", "id"}
+        and type(build["id"]) is int
+        and build["id"] > 0
+        and row["app"]["id"] == build["id"]
+        and row["app"]["slug"] == build["slug"]
+        and row["name"] == build["name"]
+        and type(row["id"]) is int
+        and row["id"] > 0
+        and type(row["check_suite"]["id"]) is int
+        and row["check_suite"]["id"] != run["check_suite_id"]
+        and row["head_sha"] == head
+        and row["status"] == "completed"
+        and row["conclusion"] == "success"
+        and pr["number"] == int(number)
+        and pr["base"]["ref"] == "main"
+        and pr["base"]["sha"] == base
+        and pr["head"]["sha"] == head
+        and all(
+            pr[k]["repo"]["id"] == int(os.environ["GITHUB_REPOSITORY_ID"]) for k in ("base", "head")
+        )
+    )
+    return row["id"]
+
+
+def verify_ci(
+    number, base, head, *, workflow_id, checks, workflow_path=".github/workflows/ci.yml", build=None
+):
     runs = github(f"/actions/runs?event=pull_request&head_sha={head}&per_page=2")
     (run,) = runs["workflow_runs"]
     (pr,) = run["pull_requests"]
     require(
         runs["total_count"] == 1
         and run["event"] == "pull_request"
-        and run["workflow_id"] == 314057458
-        and run["path"] == ".github/workflows/ci.yml"
+        and run["workflow_id"] == workflow_id
+        and run["path"] == workflow_path
         and run["status"] == "completed"
         and run["conclusion"] == "success"
         and run["run_attempt"] == 1
@@ -146,9 +208,14 @@ def ci(number, base, head):
     )
     result = github(f"/commits/{head}/check-runs?filter=all&per_page=100")
     rows = result["check_runs"]
+    require(result["total_count"] == len(rows))
+    if build is not None:
+        build_id = build_check(rows, build, run, number, base, head)
+        rows = [r for r in rows if r["app"]["id"] == 15368]
+        require(all(row["id"] != build_id for row in rows))
     require(
-        result["total_count"] == len(rows) == len(CHECKS)
-        and {r["name"]: r["conclusion"] for r in rows} == CHECKS
+        len(rows) == len(checks)
+        and {r["name"]: r["conclusion"] for r in rows} == checks
         and all(
             r["app"]["id"] == 15368
             and r["status"] == "completed"
@@ -164,10 +231,10 @@ def ci(number, base, head):
     attempt = github(f"/actions/runs/{run['id']}/attempts/1/jobs?per_page=10")
     jobs = attempt["jobs"]
     require(
-        attempt["total_count"] == len(jobs) == len(CHECKS)
+        attempt["total_count"] == len(jobs) == len(checks)
         and all(type(r["id"]) is int and r["url"] == f"{check_root}{r['id']}" for r in rows)
-        and len(set(links.values())) == len(CHECKS)
-        and {j["name"]: j["conclusion"] for j in jobs} == CHECKS
+        and len(set(links.values())) == len(checks)
+        and {j["name"]: j["conclusion"] for j in jobs} == checks
         and all(
             j["run_id"] == run["id"]
             and j["run_attempt"] == 1
@@ -177,7 +244,7 @@ def ci(number, base, head):
             for j in jobs
         )
     )
-    return run["id"]
+    return run["id"] if build is None else (run["id"], build_id)
 
 
 def advise(facts):

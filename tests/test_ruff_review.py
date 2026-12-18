@@ -218,3 +218,237 @@ def test_registry_lookup_is_fixed_bounded_and_unauthenticated(monkeypatch, statu
     with pytest.raises(ValueError):
         ns["release_record"]("1.2.3/extra")
     assert calls == [("GET", "/pypi/ruff/1.2.3/json", {"User-Agent": "workbench-review"})]
+
+
+def _nested_files(version, minimum):
+    files = proof.files(version)
+    files["pyproject.toml"] = proof.MANIFEST.replace(
+        b'["ruff>=1"]', f'[\n    "ruff>={minimum}",\n]'.encode()
+    )
+    files["uv.lock"] += (
+        "[package.metadata.requires-dev]\ndev = [\n"
+        f'    {{ name = "ruff", specifier = ">={minimum}" }},\n]\n'
+    ).encode()
+    return files
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "pass",
+        "lock-only",
+        "root-file",
+        "extra-file",
+        "truncated",
+        "symlink",
+        "other-job",
+        "wrong-workflow",
+        "root-policy",
+        "no-join",
+        "floor-only",
+        "floor-mismatch",
+        "altered-manifest",
+        "altered-lock",
+        "grouped",
+        "different-repo",
+        "unknown-repo",
+        "missing-file",
+        "redirected",
+        "young",
+        "recheck",
+    ],
+)
+def test_nested_project_evidence(change, gate, pilot, api, release, monkeypatch, capsys):
+    pr, commit, run, checks = api
+    monkeypatch.setenv("GITHUB_REPOSITORY_ID", "402535870")
+    monkeypatch.setenv("TRIGGER_ID", str(run["id"]))
+    monkeypatch.setenv("GH_TOKEN", "fixture")
+    for ref in ("head", "base"):
+        pr[ref]["repo"] = pr[ref]["repo"] | {"id": 402535870}
+    if change == "different-repo":
+        pr["head"]["repo"]["id"] = 1301838732
+    if change == "unknown-repo":
+        monkeypatch.setenv("GITHUB_REPOSITORY_ID", "1")
+    branch = "dependabot/uv/cli/ruff-patch-0123abcd"
+    pr["head"]["ref"] = branch if change != "grouped" else "dependabot/uv/cli/tools-123"
+    run["workflow_id"] = 245255570 if change != "wrong-workflow" else 314057458
+    if change == "no-join":
+        run["pull_requests"] = []
+    names = ["lint", "cli", "gitleaks"]
+    if change == "other-job":
+        names[-1] = "check"
+    rows = [check | {"name": name} for name, check in zip(names, checks[:3], strict=True)]
+    original = pilot.github
+    jobs_path = "/actions/runs/12/attempts/1/jobs?per_page=10"
+    old_jobs = original(jobs_path)["jobs"][::-1][:3]
+    jobs = [job | {"name": name} for name, job in zip(names, old_jobs, strict=True)]
+    head, base = pr["head"]["sha"], pr["base"]["sha"]
+    responses = {}
+    if change != "root-policy":
+        responses[jobs_path] = {"total_count": 3, "jobs": jobs}
+        responses[f"/commits/{head}/check-runs?filter=all&per_page=100"] = {
+            "total_count": 3,
+            "check_runs": rows,
+        }
+    before = _nested_files(proof.OLD, "1.2.7")
+    after = _nested_files(proof.NEW, "1.2.7" if change == "lock-only" else proof.NEW)
+    if change == "altered-manifest":
+        after["pyproject.toml"] += b"\n[tool.extra]\n"
+    if change == "floor-mismatch":
+        after["uv.lock"] = after["uv.lock"].replace(b">=1.2.10", b">=1.2.11")
+    if change == "floor-only":
+        after = _nested_files(proof.OLD, proof.NEW)
+    if change == "altered-lock":
+        after["uv.lock"] += b"\n# hidden change\n"
+    paths = ["cli/uv.lock"]
+    if change not in {"lock-only", "missing-file"}:
+        paths.append("cli/pyproject.toml")
+    pr["changed_files"] = len(paths)
+    commit["files"] = [{"filename": path, "status": "modified"} for path in paths]
+    for rev, subtree, pair in ((base, "1" * 40, before), (head, "2" * 40, after)):
+        test_maintenance_replay._tree(responses, subtree, pair)
+        responses[f"/git/trees/{rev}"] = {
+            "truncated": False,
+            "tree": [
+                {"path": "cli", "sha": subtree, "mode": "040000", "type": "tree"},
+                {"path": "bin", "sha": "3" * 40, "mode": "040000", "type": "tree"},
+            ],
+        }
+    root = responses[f"/git/trees/{head}"]
+    if change == "root-file":
+        root["tree"][1]["sha"] = "4" * 40
+    if change == "symlink":
+        root["tree"][0]["mode"] = "120000"
+    if change == "truncated":
+        root["truncated"] = True
+    if change == "redirected":
+        root["tree"][0]["sha"] = "../main"
+    if change == "extra-file":
+        responses["/git/trees/" + "2" * 40]["tree"][0]["sha"] = "5" * 40
+    if change == "young":
+        release["urls"][0]["upload_time_iso_8601"] = "2026-01-20T00:00:00Z"
+
+    def github(path):
+        return responses[path] if path in responses else original(path)
+
+    def advisories(host, path, token):
+        assert host == "api.github.com" and path.startswith("/advisories?")
+        if change == "recheck":
+            rows[0]["conclusion"] = "failure"
+        return []
+
+    monkeypatch.setattr(pilot, "github", github)
+    monkeypatch.setattr(pilot, "request", advisories)
+    monkeypatch.setattr(socket, "create_connection", lambda *_: pytest.fail("unexpected network"))
+    monkeypatch.setitem(gate, "api", pilot)
+    monkeypatch.setitem(sys.modules, "maintenance", type("Trusted", (), gate))
+    ns = runpy.run_path(str(ROOT / "scripts/ruff_review.py"))["main"].__globals__
+    monkeypatch.setitem(ns, "release_record", lambda _: json.dumps(release).encode())
+    result = ns["main"](now=proof.NOW)
+    report = capsys.readouterr().out
+    if change in ("pass", "lock-only"):
+        assert result == 0 and "No approval or merge" in report
+        assert ("development minimum" in report) == (change == "pass")
+    else:
+        assert result == 1 and "Held" in report
+
+
+@pytest.mark.parametrize("directory", ["", "src"])
+@pytest.mark.parametrize(
+    "change",
+    [
+        "pass",
+        "wrong-id",
+        "wrong-path",
+        "other-workflow",
+        "bad-check",
+        "public",
+        "other-branch",
+        "extra",
+        "no-jobs",
+        "duplicate",
+        "bad-directory",
+        "changed",
+        "override",
+    ],
+)
+def test_bound_project_report(directory, change, gate, pilot, api, release, monkeypatch, capsys):
+    pr, commit, run, checks = api
+    base, head = pr["base"]["sha"], pr["head"]["sha"]
+    prefix = directory + "/" if directory else ""
+    names = ["Unit tests"] if directory else ["Static analysis", "Unit tests"]
+    policy = {"repository": 1, "workflow": 42, "directory": directory, "jobs": names}
+    if change == "wrong-id":
+        policy["repository"] = 2
+    if change == "no-jobs":
+        policy["jobs"] = []
+    if change == "duplicate":
+        policy["jobs"] = names * 2
+    if change == "bad-directory":
+        policy["directory"] = "../src"
+    if change == "override":
+        monkeypatch.setenv("GITHUB_REPOSITORY_ID", "1301838732")
+        policy["repository"] = 1301838732
+        for ref in ("base", "head"):
+            pr[ref]["repo"] = pr[ref]["repo"] | {"id": 1301838732}
+    monkeypatch.setenv("RUFF_PROJECT", json.dumps(policy))
+    monkeypatch.setenv("TRIGGER_ID", str(run["id"]))
+    pr["head"]["ref"] = "dependabot/uv/" + prefix + "ruff-patch-0123abcd"
+    if change == "other-branch":
+        pr["head"]["ref"] = "dependabot/uv/tools-0123abcd"
+    commit["files"] = [{"filename": prefix + "uv.lock", "status": "modified"}]
+    run["path"] = ".github/workflows/checks.yml" if change != "wrong-path" else "ci.yml"
+    run["workflow_id"] = 42 if change != "other-workflow" else 12
+    original = pilot.github
+    responses = {"": pr["base"]["repo"] | {"private": change != "public"}}
+    jobs_path = "/actions/runs/12/attempts/1/jobs?per_page=10"
+    jobs = original(jobs_path)["jobs"][::-1]
+    count = len(names)
+    rows = [checks[i] | {"name": name} for i, name in enumerate(names)]
+    if change == "bad-check":
+        rows[-1]["name"] = "Unrelated"
+    responses[jobs_path] = {
+        "total_count": count,
+        "jobs": [jobs[i] | {"name": name} for i, name in enumerate(names)],
+    }
+    responses[f"/commits/{head}/check-runs?filter=all&per_page=100"] = {
+        "total_count": count,
+        "check_runs": rows,
+    }
+    for rev, subtree, version in ((base, "1" * 40, proof.OLD), (head, "2" * 40, proof.NEW)):
+        test_maintenance_replay._tree(
+            responses, subtree if directory else rev, proof.files(version)
+        )
+        if directory:
+            responses[f"/git/trees/{rev}"] = {
+                "truncated": False,
+                "tree": [{"path": directory, "mode": "040000", "type": "tree", "sha": subtree}],
+            }
+    if change == "extra":
+        responses[f"/git/trees/{head}"]["tree"].append(
+            {"path": "other", "sha": "3" * 40, "mode": "100644", "type": "blob"}
+        )
+
+    def github(path):
+        return responses[path] if path in responses else original(path)
+
+    def advisories(host, path, token):
+        assert host == "api.github.com" and path.startswith("/advisories?")
+        if change == "changed":
+            rows[0]["conclusion"] = "failure"
+        return []
+
+    monkeypatch.setenv("GH_TOKEN", "fixture")
+    monkeypatch.setattr(pilot, "github", github)
+    monkeypatch.setattr(pilot, "request", advisories)
+    monkeypatch.setattr(socket, "create_connection", lambda *_: pytest.fail("unexpected network"))
+    monkeypatch.setitem(gate, "api", pilot)
+    monkeypatch.setitem(sys.modules, "maintenance", type("Trusted", (), gate))
+    ns = runpy.run_path(str(ROOT / "scripts/ruff_review.py"))["main"].__globals__
+    monkeypatch.setitem(ns, "release_record", lambda _: json.dumps(release).encode())
+    result = ns["main"](now=proof.NOW)
+    report = capsys.readouterr().out
+    if change == "pass":
+        assert result == 0 and "No approval or merge" in report
+    else:
+        assert result == 1 and "Held" in report

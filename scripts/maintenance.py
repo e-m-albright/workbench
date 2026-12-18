@@ -9,7 +9,7 @@ import re
 import sys
 from contextlib import closing, contextmanager
 from pathlib import Path
-from time import monotonic_ns, time
+from time import monotonic_ns, sleep, time
 from urllib.parse import urlencode
 
 # Only import adjacent files from the trusted main checkout, even under -I.
@@ -64,7 +64,54 @@ def evidence(number):
         branch_rules()
     with checking("Check proposal group, mergeability, labels and outstanding discussion."):
         proposal(number, base, head)
+    with checking("Verify the latest main CI run and all required jobs on the current base."):
+        main_ci(base)
     return base, head, run
+
+
+def main_ci(base, *, dispatch=None):
+    # Never filter by success or search backwards for a passing run.
+    runs = api.github(
+        "/actions/workflows/ci.yml/runs?branch=main&per_page=1&exclude_pull_requests=true"
+    )
+    (run,) = runs["workflow_runs"]
+    ident, attempt = run["id"], run["run_attempt"]
+    if dispatch is not None:
+        require(ident == dispatch and run["event"] == "workflow_dispatch")
+    require(
+        type(ident) is int
+        and ident > 0
+        and type(attempt) is int
+        and attempt == 1
+        and run["repository"]["id"] == run["head_repository"]["id"] == 1301838732
+        and run["workflow_id"] == 314057458
+        and run["path"] == ".github/workflows/ci.yml"
+        and run["event"] in {"push", "schedule", "workflow_dispatch"}
+        and run["head_branch"] == "main"
+        and run["head_sha"] == base
+        and run["status"] == "completed"
+        and run["conclusion"] == "success"
+    )
+    # Both PR-only jobs are skipped on main. A partial retry cannot borrow jobs
+    # from a prior attempt, even if the overall run is marked successful.
+    expected = {**api.CHECKS, "dependency-review": "skipped"}
+    page = api.github(f"/actions/runs/{ident}/attempts/{attempt}/jobs?per_page=10")
+    jobs = page["jobs"]
+    require(
+        page["total_count"] == len(jobs) == len(expected)
+        and {j["name"]: j["conclusion"] for j in jobs} == expected
+        and len({j["id"] for j in jobs}) == len(expected)
+        and all(
+            type(j["id"]) is int
+            and j["id"] > 0
+            and j["run_id"] == ident
+            and type(j["run_attempt"]) is int
+            and j["run_attempt"] == attempt
+            and j["head_sha"] == base
+            and j["status"] == "completed"
+            for j in jobs
+        )
+    )
 
 
 def branch_rules():
@@ -289,7 +336,44 @@ def merge(number, head):
     )
     require(commit_tree(head) == commit_tree(merged))
     require(api.github("/git/ref/heads/main")["object"]["sha"] == merged)
+    require(merged not in {head, os.environ["GITHUB_SHA"]})
+    with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
+        print(f"merged={merged}", file=output)
     print(f"Verified PR #{number} revision {head} and matching tree on main at {merged}.")
+
+
+def verify_publication():
+    """Inspect one dispatched run. A later green run cannot stand in for this one."""
+    merged, receipt = os.environ["MERGED_SHA"], os.environ["CI_RUN_ID"]
+    require(
+        re.fullmatch("[0-9a-f]{40}", merged)
+        and merged != os.environ["GITHUB_SHA"]
+        and re.fullmatch("[1-9][0-9]{0,17}", receipt)
+    )
+    ident = int(receipt)
+    for poll in range(60):
+        if poll:
+            sleep(20)
+        run = api.github(f"/actions/runs/{ident}")
+        require(
+            run["id"] == ident
+            and run["workflow_id"] == 314057458
+            and run["event"] == "workflow_dispatch"
+            and run["run_attempt"] == 1
+            and run["head_branch"] == "main"
+            and run["head_sha"] == merged
+        )
+        if run["status"] == "completed":
+            require(run["conclusion"] == "success")
+            main_ci(merged, dispatch=ident)
+            require(api.github("/git/ref/heads/main")["object"]["sha"] == merged)
+            print(f"Verified main CI run {ident} on published commit {merged}.")
+            return
+        require(
+            run["status"] in {"queued", "in_progress", "waiting", "requested", "pending"}
+            and run["conclusion"] is None
+        )
+    raise TimeoutError
 
 
 def require_recent_proof(head):
@@ -398,6 +482,16 @@ def review(number, phase):
 
 
 def main(phase):
+    if phase == "verify":
+        try:
+            verify_publication()
+        except Exception:
+            print(
+                "Published commit has unconfirmed CI. Inspect the dispatched run and main. "
+                "Do not repeat the merge."
+            )
+            return 1
+        return 0
     try:
         review(os.environ["PR_NUMBER"], phase)
     except PublicationError:
