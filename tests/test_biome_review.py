@@ -1,6 +1,7 @@
 """Private development patch reports using synthetic CI, build and registry evidence."""
 
 import json
+import os
 import runpy
 import socket
 import sys
@@ -24,6 +25,28 @@ proposal = test_biome_proof.proposal
     "change",
     [
         "pass",
+        *(
+            "review-" + case
+            for case in (
+                "ok",
+                "wrong-run",
+                "bad-proof",
+                "tampered-version",
+                "new-advisory",
+                "key-in-proof",
+                "disabled",
+                "second-veto",
+                "expired",
+                "merge",
+                "bad-key",
+                "other-head",
+                "wrong-policy",
+                "replaced-build",
+                "build-after-first",
+                "retry-after-second",
+                "veto",
+            )
+        ),
         "missing",
         "pending",
         "failed",
@@ -54,7 +77,7 @@ proposal = test_biome_proof.proposal
         "advanced",
     ],
 )
-def test_private_report(change, api, pilot, gate, proposal, proof, monkeypatch, capsys):
+def test_private_report(change, api, pilot, gate, proposal, proof, monkeypatch, capsys, tmp_path):
     pr, commit, run, checks = api
     before, after, _, _, signed = proposal
     base, head = pr["base"]["sha"], pr["head"]["sha"]
@@ -160,6 +183,10 @@ def test_private_report(change, api, pilot, gate, proposal, proof, monkeypatch, 
     monkeypatch.setitem(sys.modules, "biome_proof", proof)
     monkeypatch.setitem(sys.modules, "maintenance", type("Trusted", (), gate))
     ns = runpy.run_path(str(ROOT / "scripts/biome_review.py"))
+    if change.startswith("review-"):
+        return replay_reviews(
+            ns, change[7:], pilot, monkeypatch, tmp_path, capsys, build, run, signed
+        )
     code = ns["main"]()
     report = capsys.readouterr().out
     assert "untrusted" not in report
@@ -169,3 +196,104 @@ def test_private_report(change, api, pilot, gate, proposal, proof, monkeypatch, 
         assert code == 1 and "Held" in report
         if change not in {"second-build", "advanced", "malware"}:
             assert not signed
+
+
+def replay_reviews(ns, change, pilot, monkeypatch, tmp_path, capsys, build, run, signed):
+    output = tmp_path / "proof"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setenv("GITHUB_RUN_ID", "1301")
+    monkeypatch.setenv("BIOME_REVIEW_STAGE", "review")
+    for name in ("GEMINI_API_KEY", "OPENAI_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    if change == "key-in-proof":
+        monkeypatch.setenv("GEMINI_API_KEY", "fixture")
+        assert ns["main"]("prove") == 1 and not output.exists() and not signed
+        return
+    assert ns["main"]("prove") == 0
+    assert len(signed) == 11
+    fields = dict(row.split("=", 1) for row in output.read_text().splitlines())
+    assert set(fields) == {"head", "issued", "receipt", "previous"}
+    assert len(fields["receipt"]) == 64
+    previous = json.loads((ROOT / "package.json").read_text())["devDependencies"]["@biomejs/biome"]
+    major_minor, patch = previous.rsplit(".", 1)
+    assert fields["previous"] == previous
+    monkeypatch.setenv("BIOME_PREVIOUS", previous)
+    github = pilot.github
+
+    def metadata_only(path):
+        if path.startswith(("/git/blobs/", "/git/trees/")) or path.endswith(run["head_sha"]):
+            pytest.fail("candidate data read by the paid reviewer")
+        return github(path)
+
+    monkeypatch.setattr(pilot, "github", metadata_only)
+    monkeypatch.setenv("VERIFIED_HEAD", fields["head"])
+    monkeypatch.setenv("PROOF_TIME", fields["issued"])
+    monkeypatch.setenv("BIOME_RECEIPT", fields["receipt"])
+    for name, prefix in (("OPENAI", "sk-"), ("GEMINI", "AIza")):
+        monkeypatch.setenv(name + "_MODEL", name.lower() + "-fixture")
+        monkeypatch.setenv(name + "_API_KEY", prefix + "f" * 22)
+    calls = []
+    original = pilot.request
+
+    def request(host, path, key, payload=None):
+        if host == "api.github.com":
+            if change == "new-advisory":
+                return [{"id": "untrusted"}]
+            return original(host, path, key)
+        calls.append(host)
+        user = json.loads(payload["messages"][1]["content"])
+        assert user == {
+            "development_tool": "@biomejs/biome",
+            "from": previous,
+            "to": f"{major_minor}.{int(patch) + 1}",
+            "checks_passed": 5,
+            "independent_build": True,
+            "exact_reconstruction": True,
+            "known_advisories": 0,
+            "minimum_release_age_days": 14,
+            "verified_artifacts": 11,
+            "verified_publisher": True,
+        }
+        assert "octocat" not in json.dumps(payload) and "untrusted" not in json.dumps(payload)
+        if change == "build-after-first":
+            build["id"] += 1
+        if change == "retry-after-second" and len(calls) == 2:
+            run["run_attempt"] = 2
+        risk = (
+            "hold" if change == "veto" or (change == "second-veto" and len(calls) == 2) else "clear"
+        )
+        msg = {"role": "assistant", "content": json.dumps({"risk": risk})}
+        return {"model": payload["model"], "choices": [{"finish_reason": "stop", "message": msg}]}
+
+    monkeypatch.setattr(pilot, "request", request)
+    policy = json.loads(os.environ["BIOME_PROJECT"])
+    policy["jobs"].reverse()
+    changes = {
+        "disabled": ("BIOME_REVIEW_STAGE", ""),
+        "tampered-version": ("BIOME_PREVIOUS", "1.0.2"),
+        "wrong-run": ("GITHUB_RUN_ID", "1302"),
+        "bad-proof": ("BIOME_RECEIPT", "d" * 64),
+        "expired": ("PROOF_TIME", "1"),
+        "merge": ("BIOME_REVIEW_STAGE", "merge"),
+        "bad-key": ("GEMINI_API_KEY", "invalid"),
+        "other-head": ("VERIFIED_HEAD", "e" * 40),
+        "wrong-policy": ("BIOME_PROJECT", json.dumps(policy)),
+    }
+    if change in changes:
+        monkeypatch.setenv(*changes[change])
+    if change == "replaced-build":
+        build["id"] += 1
+    result = ns["main"]("critique")
+    assert result == int(change != "ok")
+    expected = {
+        "ok": 2,
+        "second-veto": 2,
+        "veto": 1,
+        "build-after-first": 1,
+        "retry-after-second": 2,
+    }.get(change, 0)
+    assert calls == ["api.openai.com", "generativelanguage.googleapis.com"][:expected]
+    assert len(signed) == 11
+    text = capsys.readouterr().out
+    assert "untrusted" not in text and "octocat" not in text
+    assert ("Held." in text) == (change != "ok")

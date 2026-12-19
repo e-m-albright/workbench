@@ -175,8 +175,56 @@ def prepare(base, head, merge):
     return tree
 
 
+def stage(number, base, head, merge):
+    """Keep an exact repair in the local clone. Never move a pre-existing branch."""
+    if not re.fullmatch("[1-9][0-9]{0,8}", number):
+        raise ValueError("Invalid pull request")
+    tree = prepare(base, head, merge)
+    if not tree or tree == git("rev-parse", base + "^{tree}").strip():
+        return None
+
+    # Fixed identity and the trusted base timestamp keep an interrupted handoff
+    # reproducible. This local candidate is neither signed nor a CI attestation.
+    timestamp = git("show", "-s", "--format=%ct", base).strip()
+    if not re.fullmatch("[0-9]{1,12}", timestamp):
+        raise ValueError("Invalid base timestamp")
+    identity = f"Spacing rehearsal <repair@example.invalid> {timestamp} +0000"
+    content = (
+        f"tree {tree}\nparent {head}\nauthor {identity}\ncommitter {identity}\n\n"
+        f"Correct Python spacing for #{number}\n"
+    )
+    child = git("hash-object", "-t", "commit", "-w", "--stdin", stdin=content.encode()).strip()
+    if git("cat-file", "commit", child) != content:
+        raise ValueError("Unexpected repair commit")
+
+    ref = f"refs/heads/repair/{number}-{head}"
+    existing = git("for-each-ref", "--format=%(refname) %(objectname) %(symref)", ref)
+    if existing and existing != f"{ref} {child} \n":
+        raise ValueError("Repair branch already occupied")
+    # Keep the revision checks and the create in the same locked transaction.
+    # A retry verifies the original ref. It never advances or replaces it.
+    transaction = (
+        f"verify HEAD {base}\n"
+        f"verify refs/remotes/origin/main {base}\n"
+        f"verify refs/pull/{number}/head {head}\n"
+        f"verify refs/pull/{number}/merge {merge}\n"
+        f"{'verify' if existing else 'create'} {ref} {child}\n"
+    )
+    git("update-ref", "--no-deref", "--stdin", stdin=transaction.encode())
+    return child
+
+
 if __name__ == "__main__":
     try:
+        if sys.argv[1:2] == ["--stage"]:
+            if len(sys.argv) != 6:
+                raise ValueError("Expected PR number, base, head and merge")
+            candidate = stage(*sys.argv[2:])
+            if candidate:
+                print(f"Local repair/{sys.argv[2]}-{sys.argv[4]} at {candidate}. Full CI required.")
+            else:
+                print("No isolated spacing repair qualified for staging.")
+            sys.exit(0)
         if sys.argv[1:2] == ["--prepare"]:
             candidate = prepare(*sys.argv[2:])
             if candidate:
