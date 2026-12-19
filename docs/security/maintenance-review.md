@@ -249,3 +249,35 @@ and head. A pending build, additional check or replacement build during
 review holds the update. Recheck the current main revision before acting
 on a report. This entry point has no model requests, publication step or
 merge authority.
+
+### Optional independent review for the private Biome check
+
+The default command still reports evidence without a model. A repository can
+opt into two read-only reviews after validating its workflow and authorizing
+provider costs. The review has no merge or deployment step. Keep the same
+immutable verifier revision, trusted project configuration and PR and CI
+identifiers in both jobs. Use fresh runners, no shared caches or artifacts,
+and keep the existing read-only permissions.
+
+1. In the evidence job set `BIOME_REVIEW_STAGE` to `review` and run
+   `scripts/biome_review.py prove` without provider keys. Expose the step
+   outputs `head`, `issued`, `previous` and `receipt` as job outputs.
+2. Only after that job succeeds, run `scripts/biome_review.py critique`
+   in the same workflow run on the first attempt. Set the same stage and
+   pass those four outputs through `VERIFIED_HEAD`, `PROOF_TIME`,
+   `BIOME_PREVIOUS` and `BIOME_RECEIPT`, respectively. Supply both model
+   IDs and dedicated keys only to this step from a main-only environment.
+   Never source these inputs from a pull request, manual input or comment.
+3. A hold, a changed build, a retry or an expired receipt stops the review.
+   Investigate the evidence before acting. A successful review leaves the
+   pull request open.
+
+The receipt binds the exact policy, workflow run, PR, revisions, CI, separate
+build check, start time and review facts. Its integrity depends on trusted
+GitHub job outputs. It detects mixed results but cannot authenticate an
+untrusted workflow. The review job checks GitHub metadata without fetching
+proposed files. Each provider receives only the public tool and version pair,
+the number of checks and fixed verification facts. It receives no repository
+identity, PR text, deployment link, source, credential for another provider or
+other reviewer's verdict. A model can flag uncertainty in those facts. It
+cannot determine that the package itself is free of malicious behavior.
