@@ -205,13 +205,20 @@ class of repairs in a temporary Git index. A single commit must descend directly
 from the base. Its tree must match the tested merge. Every changed file must
 qualify for a spacing fix that preserves tokens and their line numbers. The job
 checks the resulting file list, bytes and file modes before reporting the tree ID.
-The temporary tree remains local to the runner. The job never imports the proposed
-source, updates a branch or requests write access. A verified repair says nothing
-about the safety of the original change.
+If the fix leaves a change relative to main, the job creates a local commit on
+a new branch in its disposable clone. It checks the fetched main, PR head, merge
+and checkout in one Git transaction. It never imports the proposed source,
+pushes a branch, or requests write access. The original check stays red.
 
-Review any proposed diff in the public run summary against the named commit.
-Line movement can still matter for diagnostics. No patch is committed or merged,
-and the original check stays red until the fix passes CI.
+To reproduce the candidate in a clean clone of the trusted base, fetch the three
+refs exactly as the repair job does. Run `scripts/repair.py` with `--stage`, the
+PR number, base SHA, head SHA and merge SHA, in that order, using the same locked
+tools. Compare the resulting commit ID with the public run summary. The commit
+uses a fixed rehearsal identity and the base timestamp for reproducibility.
+Repeating the command accepts only the identical local branch. These checks
+cover the fetched snapshot only. Check for subsequent changes on GitHub before
+any publication. The candidate still needs fresh CI and review of the original
+change. No automatic publication or merge is enabled for repairs.
 
 ### Clean repository workspaces
 
